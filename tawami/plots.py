@@ -5,13 +5,16 @@
 """
 import math                                       # 対数の計算に使う
 import plotly.graph_objects                       # グラフを描くライブラリ。使うときは、plotly.graph_objects.Figure のように書く
+import plotly.subplots                            # 1枚の中に、いくつかのグラフを並べるために使う
 from tawami.fatigue import breaking_amplitude     # S-N曲線の線を引くための計算
+from tawami.supports import fixed_free, supported_supported, forces_along_beam   # 支え方の関数と、梁の位置ごとの力の計算
 
 # グラフの色（解説の図と同じ色にしている）
 BLUE = "#1f5fa8"
 LIGHT_BLUE = "#e8eef6"
 ORANGE = "#c4510a"
 GRAY = "#6b6b6b"
+LIGHT_GRAY = "#d9d9d9"
 
 
 def count_text(count):
@@ -146,9 +149,9 @@ def plot_safety_factors(tables, dimension_name, target_S, target_S_f):
 
     graph = plotly.graph_objects.Figure()
     graph.add_scatter(x=dimensions, y=static_factors, mode="lines+markers", line_color=BLUE, name="S：一発破壊に対する安全率")
-    graph.add_scatter(x=both_ends, y=[target_S, target_S], mode="lines", line_color=BLUE, line_dash="dash", name=f"S の目標：{target_S}")
+    graph.add_scatter(x=both_ends, y=[target_S, target_S], mode="lines", line_color=BLUE, line_dash="dash", name=f"S の目標：{target_S:g}")
     graph.add_scatter(x=dimensions, y=fatigue_factors, mode="lines+markers", line_color=ORANGE, name="S_f：疲労破壊に対する安全率")
-    graph.add_scatter(x=both_ends, y=[target_S_f, target_S_f], mode="lines", line_color=ORANGE, line_dash="dash", name=f"S_f の目標：{target_S_f}")
+    graph.add_scatter(x=both_ends, y=[target_S_f, target_S_f], mode="lines", line_color=ORANGE, line_dash="dash", name=f"S_f の目標：{target_S_f:g}")
     # マウスを当てたときに出す文字を、4本の線にまとめて付ける（{{ }}：f"…" の中で、{ } をそのまま書く）
     graph.update_traces(hovertemplate=f"%{{fullData.name}}<br>{meaning} %{{x:.3g}} {unit}<br>安全率 %{{y:.3g}}<extra></extra>")
     return finish_graph(
@@ -156,3 +159,70 @@ def plot_safety_factors(tables, dimension_name, target_S, target_S_f):
         "青も橙も、線が同じ色の点線より上にある寸法なら、目標を満たす",
         f"{meaning} {dimension_name} {unit}", "安全率 [-]",
     )
+
+
+def mark_current_dimension(graph, current_dimension):
+    """plot_safety_factors が返したグラフに、今の寸法の所を示す縦の線を足す"""
+    graph.add_vline(x=current_dimension, line_color=GRAY, line_width=2, annotation_text=f"今の値 {current_dimension:.3g}")
+    return graph
+
+
+def plot_beam_forces(table, support):
+    """梁の図、せん断力図、曲げモーメント図：力が、梁のどこで大きくなるかを見る（support には、計算に使った支え方の関数を、かっこを付けずに渡す）"""
+    values = table["値"]
+    length = values["l"]
+    positions, shear_forces, moments = forces_along_beam(support, length, values["F"])
+    largest_moment = max(abs(moment) for moment in moments)               # 一番大きい曲げモーメント（abs：プラスかマイナスかは考えない）
+
+    # 3つの図を、縦に並べる。横軸（左端からの位置）は、3つともそろえる
+    graph = plotly.subplots.make_subplots(
+        rows=3, cols=1, shared_xaxes=True, vertical_spacing=0.1, row_heights=[0.32, 0.34, 0.34],
+        subplot_titles=["", "せん断力図 [N]", "曲げモーメント図 [N·mm]"],
+    )
+
+    # 1段目：梁の図。縦の位置は、見た目だけの数字（梁を 0 の高さに置く）
+    graph.add_scatter(x=[0, length], y=[0, 0], mode="lines", line_color=BLUE, line_width=8, hoverinfo="skip", row=1, col=1)   # 梁
+    if support == supported_supported:                   # 両端単純支持梁：下から、三角と丸で支える
+        graph.add_scatter(
+            x=[0, length], y=[-0.3, -0.3], mode="markers", marker_symbol=["triangle-up", "circle"], marker_size=18,
+            marker_color=LIGHT_GRAY, marker_line_color=GRAY, marker_line_width=2, hoverinfo="skip", cliponaxis=False, row=1, col=1,
+        )
+    else:                                                # 固定：端を、壁に埋め込む
+        graph.add_shape(type="rect", x0=-0.05*length, x1=0, y0=-0.7, y1=0.7, fillcolor=LIGHT_GRAY, line_color=GRAY, line_width=2, opacity=1, row=1, col=1)
+        if support != fixed_free:                        # 両端固定梁には、右にも壁がある
+            graph.add_shape(type="rect", x0=length, x1=1.05*length, y0=-0.7, y1=0.7, fillcolor=LIGHT_GRAY, line_color=GRAY, line_width=2, opacity=1, row=1, col=1)
+    if support == fixed_free:                            # 押す所と、文字を置く向き。片持ち梁は右端を押すので、文字は左へ伸ばす
+        pushed_position, text_side = length, "right"
+    else:                                                # ほかの梁は、中央を押す
+        pushed_position, text_side = length/2, "center"
+    graph.add_annotation(                                # 押す力の矢印。ax と ay は、矢印の出発点（axref="x" など：図の目盛で、位置を決める）
+        x=pushed_position, y=0.1, ax=pushed_position, ay=1.1, axref="x", ayref="y", row=1, col=1,
+        text=f"押す力 {values['F']:.3g} [N]、たわみ {values['delta']:.3g} [mm]", xanchor=text_side, arrowhead=2, arrowwidth=3,
+    )
+    graph.add_annotation(                                # 長さの矢印（arrowside：両側に矢じりを付ける）
+        x=length, y=-1, ax=0, ay=-1, axref="x", ayref="y", row=1, col=1,
+        text="", arrowhead=2, startarrowhead=2, arrowside="end+start", arrowcolor=GRAY,
+    )
+    graph.add_annotation(x=length/2, y=-1, yshift=-14, showarrow=False, text=f"長さ {length:.3g} [mm]", row=1, col=1)
+
+    # 2段目：せん断力図、3段目：曲げモーメント図
+    for row, heights, meaning, unit in [[2, shear_forces, "せん断力", "[N]"], [3, moments, "曲げモーメント", "[N·mm]"]]:
+        graph.add_scatter(
+            x=positions, y=heights, mode="lines", line_color=BLUE, line_width=3, fill="tozeroy", fillcolor=LIGHT_BLUE, row=row, col=1,
+            hovertemplate=f"左端から %{{x:.3g}} [mm]<br>{meaning} %{{y:.3g}} {unit}<extra></extra>",
+        )
+        graph.update_yaxes(zeroline=True, zerolinecolor=GRAY, row=row, col=1)      # 0 の高さに、横線を引く
+    for position, moment in zip(positions, moments):     # 曲げモーメントが一番大きい所に、印を付ける（zip：位置と曲げモーメントを、1組ずつ取り出す）
+        if abs(moment) == largest_moment:
+            graph.add_scatter(x=[position], y=[moment], mode="markers", marker_color=ORANGE, marker_size=14, hoverinfo="skip", cliponaxis=False, row=3, col=1)
+
+    graph.update_xaxes(range=[-0.08*length, 1.08*length])                # 壁や印が切れないように、左右を少し空ける
+    graph.update_xaxes(title_text="左端からの位置 [mm]", row=3, col=1)
+    graph.update_xaxes(visible=False, row=1, col=1)      # 梁の図には、軸を出さない
+    graph.update_yaxes(visible=False, range=[-1.5, 1.4], row=1, col=1)
+    graph.update_layout(
+        template="simple_white", font_size=16, height=640, showlegend=False,
+        title_text="せん断力図と、曲げモーメント図",
+        title_subtitle_text=f"橙の点：曲げモーメントが最大（{largest_moment:.3g} [N·mm]）",
+    )
+    return graph

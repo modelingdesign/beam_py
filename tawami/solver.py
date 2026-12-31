@@ -1,10 +1,13 @@
 """連立方程式を解いて、結果を表示する"""
+import threading                             # 同時に動く計算に、順番待ちをさせるために使う
 import pandas                                # 結果を表にするライブラリ
 import sympy                                 # 数式を扱うライブラリ。使うときは、sympy.Eq のように「sympy.」を付ける
 from tawami.variables import VARIABLE_INFO   # 結果の表に出す、変数の単位と意味
 
 pandas.options.display.float_format = "{:.4g}".format      # 表の数値を、有効数字4桁で表示する
 pandas.options.display.unicode.east_asian_width = True     # 日本語があっても、表の列をそろえる
+
+SOLVING_LOCK = threading.Lock()                            # 順番待ちの鍵。鍵を取った計算が終わるまで、ほかの計算は待つ
 
 
 def solve_equations(equations):
@@ -18,7 +21,8 @@ def solve_equations(equations):
         raise ValueError(f"式が {len(equations)} 本で、求める変数が {len(symbols)} 個です。同じ数になるように、unknown の数を見直してください")
     start_powers = [0]*len(symbols)                              # 探し始める値。全部 10 の 0 乗（＝ 1）から始める
     try:
-        return sympy.nsolve(zero_equations, list(symbols), start_powers, dict=True)[0]   # dict=True：答えを辞書で受け取る
+        with SOLVING_LOCK:                                       # 1つずつ解く（操作画面を2つ開いて、nsolve が同時に動くと、計算の桁数の設定が混ざって、終わらなくなることがある）
+            return sympy.nsolve(zero_equations, list(symbols), start_powers, dict=True)[0]   # dict=True：答えを辞書で受け取る
     except Exception:                                            # 答えが見つからなければ止める（from None：元の英語のエラーは出さない）
         raise ValueError("答えが見つかりません。0 や実現できない数値が無いか、unknown にする変数がそれでよいかを見直してください") from None
 
