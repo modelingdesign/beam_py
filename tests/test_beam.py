@@ -51,16 +51,16 @@ def test_height_for_target():
 
 
 def test_all_sections_and_supports():
-    """断面4種類 × 支え方3種類の全部で、解説（docs/leaf_spring_button.md）の一般式の値と合うか"""
+    """断面4種類 × 支え方3種類の全部で、解説（docs/）の一般式の値と合うか"""
     E, l, delta, sigma_B = 2300, 15, 2, 45
-    # [断面の部品, 断面二次モーメント I, 中立軸から端までの距離 e] … 解説の4.2節の表
+    # [断面の部品, 断面二次モーメント I, 中立軸から端までの距離 e] … 解説の2.2節の表
     sections = [
         [beam.rectangle(w=5, h=0.7),                      5*0.7**3/12,               0.7/2],
         [beam.hollow_rectangle(w=5, h=2, w_in=3, h_in=1), (5*2**3 - 3*1**3)/12,      2/2],
         [beam.circle(d=1.5),                              math.pi*1.5**4/64,         1.5/2],
         [beam.hollow_circle(d=2, d_in=1),                 math.pi*(2**4 - 1**4)/64,  2/2],
     ]
-    # [支え方の関数, たわみの係数 C_delta, 曲げモーメントの係数 C_M] … 解説の1.2節の表
+    # [支え方の関数, たわみの係数 C_delta, 曲げモーメントの係数 C_M] … 解説の3.1節の表
     supports = [
         [beam.fixed_free,          3,   1],
         [beam.supported_supported, 48,  4],
@@ -73,7 +73,7 @@ def test_all_sections_and_supports():
                 support(E=E, l=l, delta=delta, F=beam.unknown1),
                 beam.bending_stress(sigma_B=sigma_B, S=beam.unknown2),
             )
-            F = C_delta*E*I*delta/l**3                    # 押す力（解説の1.3節の式）
+            F = C_delta*E*I*delta/l**3                    # 押す力（解説の3.2節の式）
             sigma = (F*l/C_M) / (I/e)                     # 曲げ応力 ＝ 曲げモーメント ÷ 断面係数
             assert is_close(result.loc["F", "値"], F)
             assert is_close(result.loc["S", "値"], sigma_B/sigma)

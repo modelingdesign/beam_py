@@ -9,3 +9,4 @@ from beam.sections import rectangle, hollow_rectangle, circle, hollow_circle    
 from beam.supports import fixed_free, fixed_fixed, supported_supported          # 梁の支え方
 from beam.strength import bending_stress, fatigue                               # 応力と疲労
 from beam.solver import calculate_beam, show_result, solve_beam                 # 計算だけ、表示だけ、計算と表示の両方
+from beam.plots import plot_goodman, plot_sn_curve, plot_safety_factors        # グラフ

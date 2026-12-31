@@ -30,7 +30,7 @@ def bending_stress(sigma_B, S):
 # ======== 疲労 ========
 # N 回押したときの、疲労破壊に対する安全率を求める。S_f=1 と書けば、壊れるまでの回数 N も求められる
 #   a と b は、S-N曲線（応力振幅と、壊れるまでの回数の関係）の係数。材料や試験条件ごとに違う
-#   代表的な材料の値（公表されている疲労試験の値などから求めた目安。出典は解説の4.3節、求め方は2.8節）
+#   代表的な材料の値（公表されている疲労試験の値などから求めた目安。出典は解説の6.1節、求め方は6.2節）
 #     ABS樹脂       ：a=1.9,  b=0.15
 #     PC/ABS樹脂    ：a=5,    b=0.3
 #     ポリアセタール：a=0.9,  b=0.05
@@ -51,3 +51,10 @@ def fatigue(a, b, N, S_f):
                  sympy.Eq(1/S_f, (sigma/2)/sigma_w + (sigma/2)/strength)]     # 応力振幅も平均応力も、sigma の半分
     variables = {"a": a, "b": b, "N": N, "sigma_w": sigma_w, "S_f": S_f}
     return figure, equations, variables
+
+
+def breaking_amplitudes(a, b, N, sigma_B):
+    """ちょうど N 回で壊れる応力振幅 [MPa] を、両振り、片振りの順に返す（S-N曲線のグラフに使う。上の fatigue の式を直すときは、ここも直す）"""
+    two_way = a*sigma_B/N**b                 # 両振り（平均応力が 0）のとき。S-N曲線の式
+    one_way = 1/(1/two_way + 1/sigma_B)      # 片振り（応力が 0 と sigma の間を往復）のとき。修正Goodmanの式で S_f を 1 にして、応力振幅について解いたもの
+    return two_way, one_way
