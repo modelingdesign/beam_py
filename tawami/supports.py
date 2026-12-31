@@ -1,6 +1,6 @@
 """梁の支え方の関数（片持ち梁、両端固定梁、両端単純支持梁）"""
 import sympy                       # 数式を扱うライブラリ。使うときは、sympy.Eq のように「sympy.」を付ける
-from beam.variables import I, M    # 断面二次モーメントと、曲げモーメントの最大値
+from tawami.variables import I, M  # 断面二次モーメントと、曲げモーメントの最大値
 
 
 # 関数の引数と、返す3つの値（模式図、式、変数）の説明は、sections.py の最初に書いてある

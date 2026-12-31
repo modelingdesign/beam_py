@@ -11,7 +11,7 @@ unknown は、1つの関数に1つまで。全部の数は、関数の数より1
 　　　fatigue_two_way（両振り。左右に倒すレバーのように、反対側にも同じ力をかける場合）
 　　　どちらも、疲労破壊に対する安全率と、壊れるまでの回数を求める
 """
-from beam import *    # beam フォルダの関数と変数を、まとめて読み込む（* は「全部」。beam.rectangle ではなく、rectangle と書ける）
+from tawami import *    # tawami フォルダの関数と変数を、まとめて読み込む（* は「全部」。tawami.rectangle ではなく、rectangle と書ける）
 
 # 使い方1：長方形断面の片持ち梁で、押す力 F と、一発破壊と疲労破壊（片振り）に対する安全率 S と S_f を求める（材料はABS樹脂）
 result = solve_beam(

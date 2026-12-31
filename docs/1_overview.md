@@ -48,7 +48,7 @@
 疲労の関数は、力のかかり方で選ぶ。ボタンのように、押すときだけ力がかかる場合（片振り）は `fatigue_one_way` を、左右に倒すレバーのように、反対側にも同じ大きさの力がかかる場合（両振り）は `fatigue_two_way` を書く（[5.5節](5_fatigue.md#55-片振りと両振りの安全率)）。
 
 ```python
-from beam import *
+from tawami import *
 
 result = solve_beam(
     rectangle(w=5, h=0.7),                                 # 1. 断面：幅 w [mm]、高さ h [mm]

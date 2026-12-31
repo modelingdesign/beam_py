@@ -1,6 +1,6 @@
 """断面の関数（長方形、中空長方形、円形、中空円形）"""
 import sympy                       # 数式を扱うライブラリ。使うときは、sympy.Eq のように「sympy.」を付ける
-from beam.variables import I, Z    # 断面二次モーメントと、断面係数
+from tawami.variables import I, Z  # 断面二次モーメントと、断面係数
 
 
 # 断面、梁、応力、疲労の関数は、どれも「模式図、式、変数」の3つを返す

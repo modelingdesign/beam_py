@@ -1,6 +1,6 @@
 """疲労の関数（片振りと両振り）"""
 import sympy                                           # 数式を扱うライブラリ。使うときは、sympy.Eq のように「sympy.」を付ける
-from beam.variables import sigma, strength, sigma_w    # 曲げ応力の最大値、引張強さ、両振りで N 回で壊れる応力振幅
+from tawami.variables import sigma, strength, sigma_w  # 曲げ応力の最大値、引張強さ、両振りで N 回で壊れる応力振幅
 
 
 # 関数の引数と、返す3つの値（模式図、式、変数）の説明は、sections.py の最初に書いてある

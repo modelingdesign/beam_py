@@ -1,7 +1,7 @@
 """連立方程式を解いて、結果を表示する"""
 import pandas                                # 結果を表にするライブラリ
 import sympy                                 # 数式を扱うライブラリ。使うときは、sympy.Eq のように「sympy.」を付ける
-from beam.variables import VARIABLE_INFO     # 結果の表に出す、変数の単位と意味
+from tawami.variables import VARIABLE_INFO   # 結果の表に出す、変数の単位と意味
 
 pandas.options.display.float_format = "{:.4g}".format      # 表の数値を、有効数字4桁で表示する
 pandas.options.display.unicode.east_asian_width = True     # 日本語があっても、表の列をそろえる
