@@ -251,10 +251,11 @@ S-N曲線の係数のうち、図から読み取った値で求めたものは�
 24. B. Nečemer, F. Zupanič, T. Vuherer, S. Glodež, "High-Cycle Fatigue Behaviour of the Aluminium Alloy 5083-H111", Materials, 16(7), 2674 (2023) <https://doi.org/10.3390/ma16072674>（A5083-H111の片振りの値を、切断した縁の影響の例として使った。厚さ4 [mm]の板をウォータージェットで切り出した試験片、圧延方向の引張強さ294 [MPa]、22 [℃]、軸方向の荷重、 $R = 0.1$ 、66 [Hz]。表2と表3の値を使った）
 25. INEOS Styrolution, "Terluran GP-22" データシート <https://www.albis.com/en/products/download/doc/en/SI/styrolution/TerluranGP22.pdf>（ABS樹脂の弾性率と引張降伏応力。ISO 527、23 [℃]）
 26. AK Steel, "Product Data Sheet: 430 Stainless Steel" <https://www.spacematdb.com/spacemat/manudatasheets/430_Data_Sheet.pdf>（SUS430に相当するType 430の弾性率200 [GPa]。引張強さ483 [MPa]、耐力310 [MPa]も代表の値として書かれている）
-27. "MIL-HDBK-5J: Metallic Materials and Elements for Aerospace Vehicle Structures", 表3.5.1.0(b1) <https://kaspercalc.com/Chapter3.5(aluminum).html>（A5052-H34の板の、弾性率 $10.1\times 10^3$ [ksi]と、規格の下限の引張強さ34 [ksi]、耐力26 [ksi]。1 [ksi]は6.895 [MPa]）
+27. "MIL-HDBK-5J: Metallic Materials and Elements for Aerospace Vehicle Structures", 表3.5.1.0(b1) <https://kaspercalc.com/Chapter3.5(aluminum).html>（A5052-H34の板の、弾性率 $10.1\times 10^3$ [ksi]と、規格の下限の引張強さ34 [ksi]、耐力26 [ksi]。1 [ksi]は6.895 [MPa]。密度は0.097 [lb/in³]で、2685 [kg/m³]にあたる）
 28. Delrin, "Delrin Design Guide" <https://www.delrin.com/wp-content/uploads/2023/01/Delrin-Design-Guide-NA-FNL.pdf>（ポリアセタール（ホモポリマー）。引っ張って力を抜くことを繰り返した試験で、35 [MPa]では完全に元に戻ったと書かれている）
 29. 製品設計知識「応力-ひずみ曲線～プラスチック製品の強度設計～」 <https://seihin-sekkei.com/plastic-design/stress-strain-curve/>（樹脂で、弾性変形と考えてよいひずみの範囲）
 30. 石道鋼板「SS400とは」 <https://www.sekidou-kouhan.com/kouzai-zukan/g/ss400.html>（JIS G 3101に決められたSS400の値。引張強さ400〜510 [MPa]、厚さ16 [mm]以下の降伏点245 [MPa]以上）
+31. 国土交通省「建築構造設計基準の資料」（令和3年改定） <https://www.mlit.go.jp/common/001396995.pdf>（官庁の建物の、鉄骨造の梁のたわみの許容値。通常は長さの1/300、片持ち梁では1/250。9.2節で、棚板のたわみ量の上限の目安に使った）
 
 ---
 

@@ -1,15 +1,15 @@
-"""判定と直し方（壊れるかどうかを決め、寸法をいくつにすればよいかを求める。操作画面で使う）
+"""答えの求め方、判定、直し方（操作画面で使う）
 
 計算は calculate_beam に任せ、ここには計算式を書かない。画面への表示もしない。
 どの関数にも、画面で選んだ内容を、次の形の辞書（design）にまとめて渡す。
   design = {
-      "section": rectangle, "sizes": {"w": 5, "h": 0.7},    断面の関数（かっこは付けない）と、断面の寸法 [mm]
-      "support": fixed_free, "l": 15,                       支え方の関数と、梁の長さ [mm]
-      "delta": 2, "F": unknown1,                            たわみ量 [mm] と、押す力 [N]（先に決まっている方に数値を、もう一方に unknown1 を書く）
-      "E": 2300, "sigma_B": 45,                             弾性率 [MPa] と、引張強さ [MPa]
-      "fatigue": fatigue_one_way, "a": 1.9, "b": 0.15,      疲労の関数と、S-N曲線の係数
-      "N": 1e6,                                             繰り返し回数 [回]
+      "section": rectangle, "size_names": ["w", "h"],       断面の関数（かっこは付けない）と、断面の寸法の変数名
+      "support": fixed_free, "fatigue": fatigue_one_way,    支え方と、疲労の関数
+      "w": 5, "h": 0.7,                                     断面の寸法 [mm]
+      "E": 2300, "l": 15, "delta": 2, "F": unknown1,        弾性率 [MPa]、梁の長さ [mm]、たわみ [mm]、押す力 [N]
+      "sigma_B": 45, "a": 1.9, "b": 0.15, "N": 1e6,         引張強さ [MPa]、S-N曲線の係数、繰り返し回数 [回]
   }
+知りたい値には、数値の代わりに unknown1 を書く。知りたい値が2つあるときは、もう1つに unknown2 を書く。
 """
 import math                                                  # 切り上げ、切り捨てと、桁数の計算に使う
 from tawami.variables import unknown1, unknown2, unknown3    # 知りたい値に書く変数
@@ -17,11 +17,16 @@ from tawami.strength import bending_stress                   # 応力（一発�
 from tawami.solver import calculate_beam                     # 計算だけをする関数
 from tawami.plots import count_text                          # 回数を、読みやすい文字にする関数
 
+# 「求める」を選べる変数。2つ選んだときは、この並びで後ろにある方（例：h）を、安全率の目標に合わせて決める
+# 前にある方（例：F）は、それに合わせて後から決まる
+UNKNOWN_ORDER = ["F", "delta", "E", "w_in", "w", "h_in", "h", "d_in", "d", "l", "sigma_B", "N"]
+
 
 def calculate_design(design, S, S_f):
     """design の内容で計算して、結果の表を返す（S と S_f には、安全率の数値か、unknown2、unknown3 を書く）"""
+    sizes = {size_name: design[size_name] for size_name in design["size_names"]}    # 断面の寸法だけを取り出す（例：{"w": 5, "h": 0.7}）
     table, answer_names = calculate_beam(
-        design["section"](**design["sizes"]),                # 例：rectangle(w=5, h=0.7)（**：辞書の中身を、w=5, h=0.7 の形に直して渡す）
+        design["section"](**sizes),                          # 例：rectangle(w=5, h=0.7)（**：辞書の中身を、w=5, h=0.7 の形に直して渡す）
         design["support"](E=design["E"], l=design["l"], delta=design["delta"], F=design["F"]),
         bending_stress(sigma_B=design["sigma_B"], S=S),
         design["fatigue"](a=design["a"], b=design["b"], N=design["N"], S_f=S_f),
@@ -29,18 +34,32 @@ def calculate_design(design, S, S_f):
     return table
 
 
-def change_value(design, variable_name, new_value):
-    """値を1つだけ替えた、新しい design を返す（元の design は変えない）"""
-    if variable_name in design["sizes"]:                     # 断面の寸法なら、sizes の中を替える
-        new_sizes = {**design["sizes"], variable_name: new_value}    # {**辞書, 名前: 値}：辞書を写して、1つだけ替える
-        return {**design, "sizes": new_sizes}
-    return {**design, variable_name: new_value}
+def solve_for_targets(design, target_S, target_S_f):
+    """知りたい値が2つある design を、2つの安全率が両方とも目標以上になるように解いて、結果の表を返す（厳しい方の安全率が、ちょうど目標の値になる）"""
+    table = calculate_design(design, S=unknown3, S_f=target_S_f)                    # 疲労破壊の目標を、ちょうど満たす値を求める
+    if table.loc["S", "値"] < target_S and design["N"] != unknown2:                 # それでは、一発破壊の目標に届かないなら（回数を変えても、S は変わらない）
+        table = calculate_design(design, S=target_S, S_f=unknown3)                  # 一発破壊の目標を、ちょうど満たす値を求める
+    return table
 
 
-def size_problem(sizes):
-    """穴が断面より大きいときに、直し方の文を返す（問題が無ければ、空の文字を返す）"""
+def solve_design(design, unknown_names, target_S, target_S_f):
+    """知りたい値を求めて、[知りたい値が1つだけ残った design, 結果の表] を返す
+
+    unknown_names：知りたい値の変数名を、UNKNOWN_ORDER の順に並べたリスト（1つか2つ）
+    1つのとき：2つの安全率も計算する。2つのとき：安全率の目標に合わせて、2つとも求める
+    """
+    if len(unknown_names) == 1:
+        design = {**design, unknown_names[0]: unknown1}                             # {**辞書, 名前: 値}：辞書を写して、1つだけ替える
+        return design, calculate_design(design, S=unknown2, S_f=unknown3)
+    first_name, second_name = unknown_names
+    table = solve_for_targets({**design, first_name: unknown1, second_name: unknown2}, target_S, target_S_f)
+    return {**design, first_name: unknown1, second_name: table.loc[second_name, "値"]}, table
+
+
+def size_problem(values):
+    """穴が断面より大きいときに、直し方の文を返す（問題が無ければ、空の文字を返す。values：{変数名: 数値} の辞書か、結果の表の「値」の列）"""
     for hole_name, outside_name, meaning in [["w_in", "w", "幅"], ["h_in", "h", "高さ"], ["d_in", "d", "直径"]]:
-        if hole_name in sizes and sizes[hole_name] >= sizes[outside_name]:
+        if hole_name in values and outside_name in values and values[hole_name] >= values[outside_name]:
             return f"穴の{meaning}を、断面の{meaning}より小さくしてください。"
     return ""
 
@@ -48,11 +67,12 @@ def size_problem(sizes):
 def judge(design, table, target_S, target_S_f):
     """計算した表の安全率を、目標と比べて、判定を [色, 見出し, 説明] で返す（色は、marimo で使う言葉。danger：赤、warn：黄、success：緑）"""
     S, S_f = table.loc["S", "値"], table.loc["S_f", "値"]
-    count = count_text(design["N"])                          # 繰り返し回数（例：100万回）
+    count = count_text(float(f"{table.loc['N', '値']:.4g}"))    # 繰り返し回数（例：100万回）。求めた回数は端数が付くので、4桁に丸める
     if S < 1:
-        return ["danger", "× 壊れます", "1回押しただけで、壊れる計算です。"]
+        return ["danger", "× 壊れます", "1回力をかけただけで、壊れる計算です。"]
     if S_f < 1:
-        breaking_table = calculate_design({**design, "N": unknown3}, S=unknown2, S_f=1)    # S_f=1 と書いて、ちょうど壊れる回数 N を求める
+        solved_design = {**design, **dict(table["値"]), "F": unknown1, "N": unknown3}        # 求めた値を数値で書き込んで、力 F と、回数 N だけを、知りたい値にする
+        breaking_table = calculate_design(solved_design, S=unknown2, S_f=1)                 # S_f=1 と書いて、ちょうど壊れる回数 N を求める
         breaking_count = breaking_table.loc["N", "値"]
         if breaking_count < 1000:                            # S-N曲線は、1000回より少ない所では当てにならないので、回数を出さない
             breaking_text = "1000回もくり返さないうちに"
@@ -66,15 +86,16 @@ def judge(design, table, target_S, target_S_f):
     return ["success", "○ 壊れません", f"{count}くり返しても、壊れない計算です。くり返すうちに、少しずつ曲がっていくことがあるので、試作品で確かめてください。"]
 
 
-def safer_directions(design):
-    """安全率を上げるには、どの値を、どちらへ変えればよいかを、[変数名, 向き] のリストで返す（理由は、解説の4.3節の表）"""
-    thickness = "d" if "d" in design["sizes"] else "h"       # たわむ向きの寸法（円形なら直径、長方形なら高さ）
-    if design["F"] == unknown1:                              # 押す力が unknown1 なら、たわみ量が決まっている。長く、薄くするほど、壊れにくい
-        return [["l", "以上"], [thickness, "以下"], ["delta", "以下"]]
-    directions = [["l", "以下"], [thickness, "以上"], ["F", "以下"]]    # 押す力が決まっているなら、短く、厚くするほど、壊れにくい
-    if "w" in design["sizes"]:                               # 長方形なら、幅を広げてもよい
-        directions.append(["w", "以上"])
-    return directions
+def safer_direction(design, table, variable_name):
+    """値を少し大きくして計算し直し、安全率が上がるなら「以上」、下がるなら「以下」を返す（変わらないなら、空の文字を返す。table：今の値で計算した表）"""
+    larger_design = {**design, variable_name: 1.01*design[variable_name]}           # 1 [%] だけ大きくする
+    larger_table = calculate_design(larger_design, S=unknown2, S_f=unknown3)
+    change = larger_table.loc["S", "値"]/table.loc["S", "値"]                       # 安全率が、何倍になったか
+    if change > 1.001:
+        return "以上"
+    if change < 0.999:
+        return "以下"
+    return ""
 
 
 def round_safely(number, direction):
@@ -86,36 +107,43 @@ def round_safely(number, direction):
 
 
 def find_limits(design, target_S, target_S_f):
-    """値を1つだけ変えて、安全率の目標を2つとも満たすには、いくつにすればよいかを求める
+    """値を1つだけ変えて、安全率の目標を2つとも満たすには、いくつにすればよいかを求める（design には、知りたい値が1つだけのものを渡す）
 
     [変数名, 限界の値, 向き, 限界の値で計算した表] のリストを返す（例：["l", 20.5, "以上", 表] は、梁の長さを 20.5 [mm] 以上にする、という意味）
     """
+    table = calculate_design(design, S=unknown2, S_f=unknown3)                          # 今の値で計算した表
     limits = []
-    for variable_name, direction in safer_directions(design):
+    for variable_name in ["l", "h", "d", "w", "delta", "F"]:
+        if variable_name not in design or design[variable_name] == unknown1:            # 選んだ断面に無い寸法と、ほかの値に合わせて決まる値は、飛ばす
+            continue
         try:
-            unknown_design = change_value(design, variable_name, unknown2)              # 変える値を、知りたい値にする
-            table = calculate_design(unknown_design, S=unknown3, S_f=target_S_f)        # 疲労破壊の目標を、ちょうど満たす値を求める
-            if table.loc["S", "値"] < target_S:                                         # それでは、一発破壊の目標に届かないなら、
-                table = calculate_design(unknown_design, S=target_S, S_f=unknown3)      # 一発破壊の目標を、ちょうど満たす値を求める
+            direction = safer_direction(design, table, variable_name)
+            if direction == "":                                                         # 変えても安全率が変わらない値は、飛ばす
+                continue
+            limit_table = solve_for_targets({**design, variable_name: unknown2}, target_S, target_S_f)
+            limit = round_safely(limit_table.loc[variable_name, "値"], direction)
+            rounded_table = calculate_design({**design, variable_name: limit}, S=unknown2, S_f=unknown3)    # 丸めた値で、計算し直す
         except ValueError:                                                              # どう変えても目標に届かないなら、次の値へ進む
             continue
-        limit = round_safely(table.loc[variable_name, "値"], direction)
-        limit_design = change_value(design, variable_name, limit)
-        if size_problem(limit_design["sizes"]) == "":                                   # 穴より小さい断面になる答えは、使わない
-            limits.append([variable_name, limit, direction, calculate_design(limit_design, S=unknown2, S_f=unknown3)])
+        if size_problem(rounded_table["値"]) == "":                                     # 穴より小さい断面になる答えは、使わない
+            limits.append([variable_name, limit, direction, rounded_table])
     return limits
 
 
 def calculate_dimension_range(design, variable_name, limits):
     """値を1つだけ、少しずつ変えながら計算して、結果の表のリストを返す（寸法を変えたときの安全率のグラフに使う。limits には、find_limits の結果を渡す）"""
-    values_to_include = [{**design, **design["sizes"]}[variable_name]]       # 今の値（2つの辞書を1つにまとめてから、取り出す）
+    values_to_include = [design[variable_name]]                              # 今の値
     for limit_name, limit, direction, limit_table in limits:                 # 目標を満たす限界の値も、グラフの範囲に入れる
         if limit_name == variable_name:
             values_to_include.append(limit)
     smallest, largest = 0.7*min(values_to_include), 1.3*max(values_to_include)
     tables = []
     for step in range(13):                                                   # 端から端までを12等分して、1つずつ計算する
-        changed_design = change_value(design, variable_name, smallest + (largest - smallest)*step/12)
-        if size_problem(changed_design["sizes"]) == "":                      # 穴より小さい断面は、計算しない
-            tables.append(calculate_design(changed_design, S=unknown2, S_f=unknown3))
+        changed_design = {**design, variable_name: smallest + (largest - smallest)*step/12}
+        try:
+            table = calculate_design(changed_design, S=unknown2, S_f=unknown3)
+        except ValueError:                                                   # 答えが無い寸法（穴の方が大きいなど）は、飛ばす
+            continue
+        if size_problem(table["値"]) == "":
+            tables.append(table)
     return tables

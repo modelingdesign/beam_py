@@ -35,7 +35,7 @@
 | 3 | 一発破壊 | 引張強さ $\sigma_B$ | 最大の曲げ応力 $\sigma_M$ 、安全率 $S$ | `bending_stress` | [4章](4_strength.md) |
 | 4 | 疲労破壊 | S-N曲線の係数 $a$ 、 $b$ 、繰り返し回数 $N$ | 疲労強度 $\sigma_w$ 、安全率 $S_f$ | `fatigue_one_way` か `fatigue_two_way` | [5章](5_fatigue.md) |
 
-その後の章では、プログラムに書く材料の値（[6章](6_materials.md)）、安全率の目標から寸法を決める方法（[7章](7_dimensions.md)）、板バネ式ボタンの設計例（[8章](8_button_example.md)）を説明する。
+その後の章では、プログラムに書く材料の値（[6章](6_materials.md)）、安全率の目標から寸法を決める方法（[7章](7_dimensions.md)）、板バネ式ボタンの設計例（[8章](8_button_example.md)）、棚板の設計例（[9章](9_shelf_example.md)）を説明する。
 
 ## 1.4 プログラムで計算してみる
 
