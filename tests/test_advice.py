@@ -3,7 +3,8 @@
 使い方：リポジトリの一番上のフォルダで「python -m pytest」を実行する。
 """
 import tawami                                               # 調べるプログラム
-from tawami import advice, unknown1, unknown2, unknown3     # 判定と直し方と、知りたい値に書く変数
+from tawami import unknown1, unknown2, unknown3             # 知りたい値に書く変数
+from tawami.screen import advice                            # 判定と直し方
 
 # 解説の1.4節の計算例（ABS樹脂の片持ち梁を、2 [mm] たわませて100万回押す）を、advice.py に渡す辞書の形で書いたもの
 EXAMPLE = {
@@ -30,7 +31,7 @@ def test_judge():
 
 
 def test_breaking_count():
-    """壊れるまでの回数が、解説の8.4節の値（約17万回）と合うか。少なすぎる回数は、数字で出さないか"""
+    """壊れるまでの回数が、解説の5.7節の式で計算した値（約17万回）と合うか。少なすぎる回数は、数字で出さないか"""
     table = advice.calculate_design(EXAMPLE, S=unknown2, S_f=unknown3)
     assert "約17万回" in advice.judge(EXAMPLE, table, 2, 1.5)[2]
     weak_design = {**EXAMPLE, "delta": 4}                                                           # S は 1 より少し大きいが、すぐに疲労で壊れる

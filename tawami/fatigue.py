@@ -25,12 +25,14 @@ def fatigue_one_way(a, b, N, S_f):
     sigma_m = sigma/2 （平均応力）
     sigma_w = a*sigma_B / N^b （S-N曲線。両振りで、N 回で壊れる応力振幅）
     1/S_f = sigma_a/sigma_w + sigma_m/sigma_B （修正Goodman。S_f が必要な値以上なら OK）
+    sigma_N = 2*sigma_w*sigma_B / (sigma_w + sigma_B) （ちょうど N 回で壊れる応力。S_f = sigma_N/sigma になる）
     """
     sigma_a = sigma/2                                                    # 応力振幅
     sigma_m = sigma/2                                                    # 平均応力
     equations = [sympy.Eq(sigma_w, a*strength/N**b),                     # S-N曲線
                  sympy.Eq(1/S_f, sigma_a/sigma_w + sigma_m/strength)]    # 修正Goodmanの式
-    variables = {"a": a, "b": b, "N": N, "sigma_a": sigma_a, "sigma_m": sigma_m, "sigma_w": sigma_w, "S_f": S_f}
+    sigma_N = 2*sigma_w*strength/(sigma_w + strength)                    # ちょうど N 回で壊れる応力（結果の表に出すだけで、連立方程式には使わない）
+    variables = {"a": a, "b": b, "N": N, "sigma_a": sigma_a, "sigma_m": sigma_m, "sigma_w": sigma_w, "sigma_N": sigma_N, "S_f": S_f}
     return figure, equations, variables
 
 
@@ -44,12 +46,14 @@ def fatigue_two_way(a, b, N, S_f):
     sigma_m = 0 （平均応力）
     sigma_w = a*sigma_B / N^b （S-N曲線。両振りで、N 回で壊れる応力振幅）
     1/S_f = sigma_a/sigma_w + sigma_m/sigma_B （修正Goodman。S_f が必要な値以上なら OK）
+    sigma_N = sigma_w （ちょうど N 回で壊れる応力。S_f = sigma_N/sigma になる）
     """
     sigma_a = sigma                                                      # 応力振幅
     sigma_m = 0                                                          # 平均応力
     equations = [sympy.Eq(sigma_w, a*strength/N**b),                     # S-N曲線
                  sympy.Eq(1/S_f, sigma_a/sigma_w + sigma_m/strength)]    # 修正Goodmanの式
-    variables = {"a": a, "b": b, "N": N, "sigma_a": sigma_a, "sigma_m": sigma_m, "sigma_w": sigma_w, "S_f": S_f}
+    sigma_N = sigma_w                                                    # ちょうど N 回で壊れる応力（結果の表に出すだけで、連立方程式には使わない）
+    variables = {"a": a, "b": b, "N": N, "sigma_a": sigma_a, "sigma_m": sigma_m, "sigma_w": sigma_w, "sigma_N": sigma_N, "S_f": S_f}
     return figure, equations, variables
 
 
