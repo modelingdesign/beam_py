@@ -7,16 +7,18 @@ unknown の数は、部品の数より1つ少なくする（断面と梁だけ�
 断面：rectangle（長方形）、hollow_rectangle（中空長方形）、circle（円形）、hollow_circle（中空円形）
 梁　：fixed_free（片持ち梁）、fixed_fixed（両端固定梁）、supported_supported（両端単純支持梁）
 応力：bending_stress（曲げ応力と、一発破壊に対する安全率）
-疲労：fatigue（疲労破壊に対する安全率と、壊れるまでの回数）
+疲労：fatigue_one_way（片振り。押しボタンのように、片側だけに力をかけて離す場合）、
+　　　fatigue_two_way（両振り。左右に倒すレバーのように、反対側にも同じ力をかける場合）
+　　　どちらも、疲労破壊に対する安全率と、壊れるまでの回数を求める
 """
 from beam import *    # beam フォルダの部品を、まとめて読み込む（* は「全部」。beam.rectangle ではなく、rectangle と書ける）
 
-# 使い方1：長方形断面の片持ち梁で、押す力 F と、一発破壊と疲労破壊に対する安全率 S と S_f を求める（材料はABS樹脂）
+# 使い方1：長方形断面の片持ち梁で、押す力 F と、一発破壊と疲労破壊（片振り）に対する安全率 S と S_f を求める（材料はABS樹脂）
 result = solve_beam(
     rectangle(w=5, h=0.7),
     fixed_free(E=2300, l=15, delta=2, F=unknown1),
     bending_stress(sigma_B=45, S=unknown2),
-    fatigue(a=1.9, b=0.15, N=1e6, S_f=unknown3),
+    fatigue_one_way(a=1.9, b=0.15, N=1e6, S_f=unknown3),
 )
 plot_goodman(result).show()      # 修正グッドマン線図を、ブラウザで開く
 
@@ -25,7 +27,7 @@ result = solve_beam(
     rectangle(w=5, h=0.7),
     fixed_free(E=2300, l=15, delta=2, F=unknown1),
     bending_stress(sigma_B=45, S=unknown2),
-    fatigue(a=1.9, b=0.15, N=unknown3, S_f=1),
+    fatigue_one_way(a=1.9, b=0.15, N=unknown3, S_f=1),
     show_figure=False,
 )
 plot_sn_curve(result).show()     # S-N曲線を、ブラウザで開く
@@ -35,7 +37,7 @@ solve_beam(
     rectangle(w=5, h=unknown1),
     fixed_free(E=2300, l=15, delta=2, F=unknown2),
     bending_stress(sigma_B=45, S=unknown3),
-    fatigue(a=1.9, b=0.15, N=1e6, S_f=1.5),
+    fatigue_one_way(a=1.9, b=0.15, N=1e6, S_f=1.5),
     show_figure=False,
 )
 
@@ -46,7 +48,17 @@ for height in [0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75,
         rectangle(w=5, h=height),
         fixed_free(E=2300, l=15, delta=2, F=unknown1),
         bending_stress(sigma_B=45, S=unknown2),
-        fatigue(a=1.9, b=0.15, N=1e6, S_f=unknown3),
+        fatigue_one_way(a=1.9, b=0.15, N=1e6, S_f=unknown3),
     )
     tables.append(table)                                         # 表をリストに足す
 plot_safety_factors(tables, "h", target_S=2, target_S_f=1.5).show()
+
+# 使い方5：使い方1の梁を、反対側にも同じだけ押す場合（両振り）。fatigue_one_way を、fatigue_two_way に替える
+result = solve_beam(
+    rectangle(w=5, h=0.7),
+    fixed_free(E=2300, l=15, delta=2, F=unknown1),
+    bending_stress(sigma_B=45, S=unknown2),
+    fatigue_two_way(a=1.9, b=0.15, N=1e6, S_f=unknown3),
+    show_figure=False,
+)
+plot_sn_curve(result).show()     # 両振りのS-N曲線を、ブラウザで開く

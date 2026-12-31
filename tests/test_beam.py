@@ -18,7 +18,7 @@ def test_safety_factors():
         beam.rectangle(w=5, h=0.7),
         beam.fixed_free(E=2300, l=15, delta=2, F=beam.unknown1),
         beam.bending_stress(sigma_B=45, S=beam.unknown2),
-        beam.fatigue(a=1.9, b=0.15, N=1e6, S_f=beam.unknown3),
+        beam.fatigue_one_way(a=1.9, b=0.15, N=1e6, S_f=beam.unknown3),
     )
     assert is_close(result.loc["F", "値"], 0.5844)       # assert：右が正しくなければ、テストを失敗にする
     assert is_close(result.loc["sigma", "値"], 21.47)
@@ -32,7 +32,7 @@ def test_number_of_pushes():
         beam.rectangle(w=5, h=0.7),
         beam.fixed_free(E=2300, l=15, delta=2, F=beam.unknown1),
         beam.bending_stress(sigma_B=45, S=beam.unknown2),
-        beam.fatigue(a=1.9, b=0.15, N=beam.unknown3, S_f=1),
+        beam.fatigue_one_way(a=1.9, b=0.15, N=beam.unknown3, S_f=1),
     )
     assert is_close(result.loc["N", "値"], 1.657e5)
 
@@ -43,11 +43,24 @@ def test_height_for_target():
         beam.rectangle(w=5, h=beam.unknown1),
         beam.fixed_free(E=2300, l=15, delta=2, F=beam.unknown2),
         beam.bending_stress(sigma_B=45, S=beam.unknown3),
-        beam.fatigue(a=1.9, b=0.15, N=1e6, S_f=1.5),
+        beam.fatigue_one_way(a=1.9, b=0.15, N=1e6, S_f=1.5),
     )
     assert is_close(result.loc["h", "値"], 0.3777)
     assert is_close(result.loc["F", "値"], 0.09177)
     assert is_close(result.loc["S", "値"], 3.886)
+
+
+def test_two_way():
+    """両振り：安全率と壊れるまでの回数が、解説の5.6節と5.7節の式の値と合うか"""
+    a, b, N = 1.9, 0.15, 1e6
+    section = beam.rectangle(w=5, h=0.7)
+    support = beam.fixed_free(E=2300, l=15, delta=2, F=beam.unknown1)
+    stress = beam.bending_stress(sigma_B=45, S=beam.unknown2)
+    result = beam.solve_beam(section, support, stress, beam.fatigue_two_way(a=a, b=b, N=N, S_f=beam.unknown3))
+    S = result.loc["S", "値"]                             # 一発破壊に対する安全率
+    assert is_close(result.loc["S_f", "値"], a*S/N**b)
+    result = beam.solve_beam(section, support, stress, beam.fatigue_two_way(a=a, b=b, N=beam.unknown3, S_f=1))
+    assert is_close(result.loc["N", "値"], (a*S)**(1/b))
 
 
 def test_all_sections_and_supports():

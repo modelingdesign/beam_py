@@ -5,7 +5,7 @@
 """
 import math                                       # 対数の計算に使う
 import plotly.graph_objects                       # グラフを描くライブラリ。使うときは、plotly.graph_objects.Figure のように書く
-from beam.strength import breaking_amplitudes     # S-N曲線の線を引くための計算
+from beam.fatigue import breaking_amplitude       # S-N曲線の線を引くための計算
 
 # グラフの色（解説の図と同じ色にしている）
 BLUE = "#1f5fa8"
@@ -21,6 +21,13 @@ def count_text(count):
     if count >= 1e4:
         return f"{round(count/1e4, 1):,g}万回"
     return f"{count:,.0f}回"                        # 「.0f」：小数点より下を出さない
+
+
+def load_name(table):
+    """疲労の部品に、片振りと両振りのどちらを選んだかを、結果の表から調べる"""
+    if table.loc["sigma_m", "値"] == 0:             # 平均応力が 0 なら、両振り
+        return "両振り"
+    return "片振り"
 
 
 def finish_graph(graph, title, subtitle, horizontal_title, vertical_title):
@@ -40,12 +47,11 @@ def finish_graph(graph, title, subtitle, horizontal_title, vertical_title):
 
 
 def plot_goodman(table):
-    """修正グッドマン線図：この梁の応力が、N 回押しても壊れない範囲に入っているかを見る（疲労の部品も入れて計算した表を渡す）"""
+    """修正グッドマン線図：この梁の応力が、N 回くり返しても壊れない範囲に入っているかを見る（疲労の部品も入れて計算した表を渡す）"""
     values = table["値"]                                 # 値の列。values["S_f"] のように、変数名で数値を取り出せる
-    count = count_text(values["N"])                      # 押す回数（例：100万回）
-    beam_stress = values["sigma"]/2                      # 片振りなので、平均応力も応力振幅も、曲げ応力 sigma の半分
-    breaking_stress = values["S_f"]*beam_stress          # ちょうど N 回で壊れるときの、平均応力と応力振幅
-    line_end = max(beam_stress, breaking_stress)         # 片振りの線の終わり（2つの点の、遠い方）
+    count = count_text(values["N"])                      # 繰り返し回数（例：100万回）
+    load = load_name(table)                              # 片振り か 両振り
+    line_end = max(1, values["S_f"])                     # 下の破線の長さ（この梁の点と、壊れる応力の点の、遠い方まで引く）
     # マウスを当てたときに出す文字（<br>：改行。<extra></extra>：右に付く小さい枠を消す）
     hover_text = "%{fullData.name}<br>平均応力 %{x:.3g} [MPa]<br>応力振幅 %{y:.3g} [MPa]<extra></extra>"
 
@@ -55,68 +61,60 @@ def plot_goodman(table):
         line_color=BLUE, line_width=4, fill="tozeroy", fillcolor=LIGHT_BLUE,
         name=f"{count}で壊れる境目（塗った範囲なら壊れない）", hovertemplate=hover_text,
     )
-    graph.add_scatter(                                   # 片振りの線。原点から、下の2つの点を通る
-        x=[0, line_end], y=[0, line_end], mode="lines",
+    graph.add_scatter(                                   # 原点から、下の2つの点を通る破線
+        x=[0, line_end*values["sigma_m"]], y=[0, line_end*values["sigma_a"]], mode="lines",
         line_color=GRAY, line_dash="dash",
-        name="片振りの線（平均応力と応力振幅が同じ）", hoverinfo="skip",     # skip：マウスを当てても、値を出さない（補助の線なので）
+        name=f"{load}の線（力を大きくすると、この上を動く）", hoverinfo="skip",     # skip：マウスを当てても、値を出さない（補助の線なので）
     )
-    graph.add_scatter(                                   # 境目の線の上にある点
-        x=[breaking_stress], y=[breaking_stress], mode="markers",
+    graph.add_scatter(                                   # ちょうど N 回で壊れる点。平均応力も応力振幅も、この梁の S_f 倍になる
+        x=[values["S_f"]*values["sigma_m"]], y=[values["S_f"]*values["sigma_a"]], mode="markers",
         marker_color=BLUE, marker_symbol="square", marker_size=14,
         name=f"ちょうど{count}で壊れる応力", hovertemplate=hover_text,
     )
     graph.add_scatter(                                   # この梁の点
-        x=[beam_stress], y=[beam_stress], mode="markers+text",
+        x=[values["sigma_m"]], y=[values["sigma_a"]], mode="markers+text",
         marker_color=ORANGE, marker_size=16,
         text=["この梁"], textposition="middle right", textfont_shadow="auto", cliponaxis=False,   # 点の右に書く文字（白く縁取り、端でも切らない）
         name="この梁の応力", hovertemplate=hover_text,
     )
     return finish_graph(
-        graph, f"修正グッドマン線図（{count}押す場合）",
+        graph, f"修正グッドマン線図（{load}、{count}）",
         f"疲労破壊に対する安全率 S_f = {values['S_f']:.3g}（1 未満なら途中で壊れる）",
         "平均応力 [MPa]", "応力振幅 [MPa]",
     )
 
 
 def plot_sn_curve(table):
-    """S-N曲線：押す回数ごとの、壊れる応力振幅の線と、この梁の応力振幅を比べる（疲労の部品も入れて計算した表を渡す）"""
+    """S-N曲線：繰り返し回数ごとの、壊れる応力振幅の線と、この梁の応力振幅を比べる（疲労の部品も入れて計算した表を渡す）"""
     values = table["値"]
     count = count_text(values["N"])
-    beam_amplitude = values["sigma"]/2                   # この梁の応力振幅
-    breaking_amplitude = values["S_f"]*beam_amplitude    # ちょうど N 回で壊れる応力振幅
+    load = load_name(table)                              # 片振り か 両振り。線は、選んだ方だけを引く
     hover_text = "%{fullData.name}<br>%{x:,.0f} [回]<br>応力振幅 %{y:.3g} [MPa]<extra></extra>"
 
     # 線を引くための点を計算する
     first_power = 3                                      # 線の左端は、10 の3乗（1000回）
     last_power = max(8, math.log10(values["N"]))         # 線の右端は、10 の8乗（1億回）。N がもっと多ければ、そこまで延ばす
+    mean_ratio = values["sigma_m"]/values["sigma_a"]     # 平均応力が、応力振幅の何倍か（片振りは 1、両振りは 0）
     counts = []                                          # 横軸：回数
-    two_way_amplitudes = []                              # 縦軸：両振りで壊れる応力振幅
-    one_way_amplitudes = []                              # 縦軸：片振りで壊れる応力振幅
+    amplitudes = []                                      # 縦軸：その回数で壊れる応力振幅
     for step in range(51):                               # 左端から右端までを50等分して、1点ずつ計算する
         N = 10**(first_power + (last_power - first_power)*step/50)
-        two_way, one_way = breaking_amplitudes(values["a"], values["b"], N, values["sigma_B"])
         counts.append(N)
-        two_way_amplitudes.append(two_way)
-        one_way_amplitudes.append(one_way)
+        amplitudes.append(breaking_amplitude(values["a"], values["b"], N, values["sigma_B"], mean_ratio))
 
     graph = plotly.graph_objects.Figure()
-    graph.add_scatter(                                   # 片振りの線。線より下を塗って、壊れない範囲を示す
-        x=counts, y=one_way_amplitudes, mode="lines",
+    graph.add_scatter(                                   # 壊れる境目の線。線より下を塗って、壊れない範囲を示す
+        x=counts, y=amplitudes, mode="lines",
         line_color=BLUE, line_width=4, line_simplify=False, fill="tozeroy", fillcolor=LIGHT_BLUE,   # simplify=False：点を間引かず、なめらかな線にする
-        name="片振りで壊れる境目（塗った範囲なら壊れない）", hovertemplate=hover_text,
+        name=f"{load}で壊れる境目（塗った範囲なら壊れない）", hovertemplate=hover_text,
     )
-    graph.add_scatter(                                   # 両振りの線
-        x=counts, y=two_way_amplitudes, mode="lines",
-        line_color=GRAY, line_simplify=False,
-        name="両振りで壊れる境目（材料のS-N曲線）", hoverinfo="skip",
-    )
-    graph.add_scatter(                                   # 片振りの線の上にある点
-        x=[values["N"]], y=[breaking_amplitude], mode="markers",
+    graph.add_scatter(                                   # 境目の線の上にある点。応力振幅は、この梁の S_f 倍になる
+        x=[values["N"]], y=[values["S_f"]*values["sigma_a"]], mode="markers",
         marker_color=BLUE, marker_symbol="square", marker_size=14,
         name=f"ちょうど{count}で壊れる応力振幅", hovertemplate=hover_text,
     )
     graph.add_scatter(                                   # この梁の点
-        x=[values["N"]], y=[beam_amplitude], mode="markers+text",
+        x=[values["N"]], y=[values["sigma_a"]], mode="markers+text",
         marker_color=ORANGE, marker_size=16,
         text=["この梁"], textposition="top right", textfont_shadow="auto", cliponaxis=False,
         name=f"この梁の応力振幅（{count}の所）", hovertemplate=hover_text,
@@ -127,9 +125,9 @@ def plot_sn_curve(table):
         ticktext=["1千", "1万", "10万", "100万", "1千万", "1億", "10億", "100億", "1千億", "1兆"],
     )
     return finish_graph(
-        graph, f"S-N曲線（{count}押す場合）",
+        graph, f"S-N曲線（{load}、{count}）",
         f"疲労破壊に対する安全率 S_f = {values['S_f']:.3g}（1 未満なら途中で壊れる）",
-        "押す回数 [回]", "応力振幅 [MPa]",
+        "繰り返し回数 [回]", "応力振幅 [MPa]",
     )
 
 
