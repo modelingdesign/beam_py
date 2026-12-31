@@ -101,8 +101,8 @@ $$
 tables = []                                                    # 計算した表を入れるリスト
 for height in [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]:             # 高さを1つずつ取り出して、くり返し計算する
     table, answer_names = calculate_beam(
-        rectangle(w=5, h=height),
-        fixed_free(E=2300, l=15, delta=2, F=unknown1),
+        rectangle(w=unknown1, h=height),                       # 幅は、荷重 F が 1 [N] になるように求める
+        fixed_free(E=2300, l=15, delta=2, F=1),
         bending_stress(sigma_B=45, S=unknown2),
         fatigue_one_way(a=1.9, b=0.15, N=1e6, S_f=unknown3),
     )
