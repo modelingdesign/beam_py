@@ -51,3 +51,10 @@ def fatigue(a, b, N, S_f):
                  sympy.Eq(1/S_f, (sigma/2)/sigma_w + (sigma/2)/strength)]     # 応力振幅も平均応力も、sigma の半分
     variables = {"a": a, "b": b, "N": N, "sigma_w": sigma_w, "S_f": S_f}
     return figure, equations, variables
+
+
+def breaking_amplitudes(a, b, N, sigma_B):
+    """ちょうど N 回で壊れる応力振幅 [MPa] を、両振り、片振りの順に返す（S-N曲線のグラフに使う。上の fatigue の式を直すときは、ここも直す）"""
+    two_way = a*sigma_B/N**b                 # 両振り（平均応力が 0）のとき。S-N曲線の式
+    one_way = 1/(1/two_way + 1/sigma_B)      # 片振り（応力が 0 と sigma の間を往復）のとき。修正Goodmanの式で S_f を 1 にして、応力振幅について解いたもの
+    return two_way, one_way

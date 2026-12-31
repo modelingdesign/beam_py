@@ -1,3 +1,4 @@
 sympy
 pandas
+plotly>=6
 pytest
