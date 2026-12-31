@@ -66,7 +66,7 @@ def test_two_way():
 def test_all_sections_and_supports():
     """断面4種類 × 支え方3種類の全部で、解説（docs/）の一般式の値と合うか"""
     E, l, delta, sigma_B = 2300, 15, 2, 45
-    # [断面の部品, 断面二次モーメント I, 中立軸から端までの距離 e] … 解説の2.2節の表
+    # [断面の関数, 断面二次モーメント I, 中立軸から端までの距離 e] … 解説の2.2節の表
     sections = [
         [beam.rectangle(w=5, h=0.7),                      5*0.7**3/12,               0.7/2],
         [beam.hollow_rectangle(w=5, h=2, w_in=3, h_in=1), (5*2**3 - 3*1**3)/12,      2/2],

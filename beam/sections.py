@@ -1,4 +1,4 @@
-"""断面の部品（長方形、中空長方形、円形、中空円形）"""
+"""断面の関数（長方形、中空長方形、円形、中空円形）"""
 import sympy                       # 数式を扱うライブラリ。使うときは、sympy.Eq のように「sympy.」を付ける
 from beam.variables import I, Z    # 断面二次モーメントと、断面係数
 
@@ -7,7 +7,7 @@ from beam.variables import I, Z    # 断面二次モーメントと、断面係�
 #   引数      ：数値か unknown1、unknown2、unknown3 を書く。書き忘れや書き間違いがあれば、Python がエラーを出して止める。
 #   figure    ：模式図と、画面に出す式。引用符3つで囲んだ所が、改行を含む1つの文字列になる。
 #   equations ：計算に使う式のリスト。sympy.Eq(左辺, 右辺) が「左辺 = 右辺」を表す。直すときは figure の式も直す。
-#   variables ：その部品で使う変数を、結果に並べたい順番でまとめた辞書。
+#   variables ：その関数で使う変数を、結果に並べたい順番でまとめた辞書。
 
 def rectangle(w, h):
     figure = """

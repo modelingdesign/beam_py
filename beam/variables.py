@@ -1,4 +1,4 @@
-"""変数（部品の式で使う変数と、結果の表に出す単位と意味）"""
+"""変数（断面や梁などの式で使う変数と、結果の表に出す単位と意味）"""
 import sympy    # 数式を扱うライブラリ。使うときは、sympy.Eq のように「sympy.」を付ける
 
 
@@ -6,11 +6,11 @@ import sympy    # 数式を扱うライブラリ。使うときは、sympy.Eq �
 unknown1 = 10**sympy.Symbol("log10_unknown1")      # 知りたい値の1つ目。数値の代わりに書く
 unknown2 = 10**sympy.Symbol("log10_unknown2")      # 知りたい値の2つ目
 unknown3 = 10**sympy.Symbol("log10_unknown3")      # 知りたい値の3つ目
-I = 10**sympy.Symbol("log10_I")                    # 断面二次モーメント（ここから下は、部品の式どうしをつなぐ変数）
+I = 10**sympy.Symbol("log10_I")                    # 断面二次モーメント（ここから下は、別の関数に書いた式どうしをつなぐ変数）
 Z = 10**sympy.Symbol("log10_Z")                    # 断面係数
 M = 10**sympy.Symbol("log10_M")                    # 曲げモーメントの最大値
 sigma = 10**sympy.Symbol("log10_sigma")            # 曲げ応力の最大値
-strength = 10**sympy.Symbol("log10_strength")      # 引張強さ（応力の部品に書いた sigma_B を、疲労の部品でも使うための変数）
+strength = 10**sympy.Symbol("log10_strength")      # 引張強さ（応力の関数に書いた sigma_B を、疲労の関数でも使うための変数）
 sigma_w = 10**sympy.Symbol("log10_sigma_w")        # 両振り（平均応力が 0）のとき、N 回で壊れる応力振幅
 
 # 変数の説明を {変数名: [単位, 意味]} の形でまとめた辞書。結果を表示するときに使う

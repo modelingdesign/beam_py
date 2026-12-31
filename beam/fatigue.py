@@ -1,4 +1,4 @@
-"""疲労の部品（片振りと両振り）"""
+"""疲労の関数（片振りと両振り）"""
 import sympy                                           # 数式を扱うライブラリ。使うときは、sympy.Eq のように「sympy.」を付ける
 from beam.variables import sigma, strength, sigma_w    # 曲げ応力の最大値、引張強さ、両振りで N 回で壊れる応力振幅
 

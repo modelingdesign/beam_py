@@ -1,4 +1,4 @@
-"""応力の部品（曲げ応力と、一発破壊）"""
+"""応力の関数（曲げ応力と、一発破壊）"""
 import sympy                                    # 数式を扱うライブラリ。使うときは、sympy.Eq のように「sympy.」を付ける
 from beam.variables import Z, M, sigma          # 断面係数、曲げモーメントの最大値、曲げ応力の最大値
 from beam.variables import strength             # 引張強さ
@@ -18,7 +18,7 @@ def bending_stress(sigma_B, S):
     S = sigma_B / sigma （一発破壊に対する安全率 ＝ 引張強さ / 応力。必要な値以上なら OK）
     """
     equations = [sympy.Eq(sigma, M/Z),                         # 曲げモーメントを応力に直す
-                 sympy.Eq(strength, sigma_B),                  # 引張強さを、疲労の部品でも使えるようにする
+                 sympy.Eq(strength, sigma_B),                  # 引張強さを、疲労の関数でも使えるようにする
                  sympy.Eq(S, strength/sigma)]                  # 安全率 ＝ 引張強さ ÷ 応力
     variables = {"sigma": sigma, "sigma_B": sigma_B, "S": S}
     return figure, equations, variables

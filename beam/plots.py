@@ -24,7 +24,7 @@ def count_text(count):
 
 
 def load_name(table):
-    """疲労の部品に、片振りと両振りのどちらを選んだかを、結果の表から調べる"""
+    """疲労の関数に、片振りと両振りのどちらを選んだかを、結果の表から調べる"""
     if table.loc["sigma_m", "値"] == 0:             # 平均応力が 0 なら、両振り
         return "両振り"
     return "片振り"
@@ -47,7 +47,7 @@ def finish_graph(graph, title, subtitle, horizontal_title, vertical_title):
 
 
 def plot_goodman(table):
-    """修正グッドマン線図：この梁の応力が、N 回くり返しても壊れない範囲に入っているかを見る（疲労の部品も入れて計算した表を渡す）"""
+    """修正グッドマン線図：この梁の応力が、N 回くり返しても壊れない範囲に入っているかを見る（疲労の関数も入れて計算した表を渡す）"""
     values = table["値"]                                 # 値の列。values["S_f"] のように、変数名で数値を取り出せる
     count = count_text(values["N"])                      # 繰り返し回数（例：100万回）
     load = load_name(table)                              # 片振り か 両振り
@@ -85,7 +85,7 @@ def plot_goodman(table):
 
 
 def plot_sn_curve(table):
-    """S-N曲線：繰り返し回数ごとの、壊れる応力振幅の線と、この梁の応力振幅を比べる（疲労の部品も入れて計算した表を渡す）"""
+    """S-N曲線：繰り返し回数ごとの、壊れる応力振幅の線と、この梁の応力振幅を比べる（疲労の関数も入れて計算した表を渡す）"""
     values = table["値"]
     count = count_text(values["N"])
     load = load_name(table)                              # 片振り か 両振り。線は、選んだ方だけを引く
