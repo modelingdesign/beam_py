@@ -20,12 +20,12 @@ python example.py
 from beam import *
 
 result = solve_beam(
-    rectangle(w=5, h=0.7),                           # 長方形断面
-    fixed_free(E=2300, l=15, delta=2, F=unknown1),   # 片持ち梁
-    bending_stress(sigma_B=45, S=unknown2),          # 一発破壊
-    fatigue(a=1.9, b=0.15, N=1e6, S_f=unknown3),     # 疲労破壊（a と b は、ABS樹脂の値）
+    rectangle(w=5, h=0.7),                                 # 長方形断面
+    fixed_free(E=2300, l=15, delta=2, F=unknown1),         # 片持ち梁
+    bending_stress(sigma_B=45, S=unknown2),                # 一発破壊
+    fatigue_one_way(a=1.9, b=0.15, N=1e6, S_f=unknown3),   # 疲労破壊（片振り。a と b は、ABS樹脂の値）
 )
-plot_goodman(result).show()                          # 結果をグラフにして、ブラウザで開く
+plot_goodman(result).show()                                # 結果をグラフにして、ブラウザで開く
 ```
 
 ```
@@ -45,7 +45,7 @@ S_f 0.8093  [-]  疲労破壊に対する安全率
 | グラフ | 関数 | わかること | 見方 |
 | :-- | :-- | :-- | :-- |
 | 修正グッドマン線図 | `plot_goodman` | 梁の応力が、壊れない範囲に入っているか | [5.9節](docs/5_fatigue.md#59-グラフの見方) |
-| S-N曲線 | `plot_sn_curve` | 押す回数に対して、応力にどのくらい余裕があるか | [5.9節](docs/5_fatigue.md#59-グラフの見方) |
+| S-N曲線 | `plot_sn_curve` | 繰り返し回数に対して、応力にどのくらい余裕があるか | [5.9節](docs/5_fatigue.md#59-グラフの見方) |
 | 寸法を変えたときの安全率 | `plot_safety_factors` | どの寸法なら、安全率の目標を満たすか | [7.5節](docs/7_dimensions.md#75-プログラムで寸法を決める) |
 
 ## 部品と、解説の対応
@@ -57,7 +57,7 @@ S_f 0.8093  [-]  疲労破壊に対する安全率
 | 1 | 断面 | `rectangle`（長方形）、`hollow_rectangle`（中空長方形）、`circle`（円形）、`hollow_circle`（中空円形） | [2章](docs/2_sections.md) |
 | 2 | 梁の支え方 | `fixed_free`（片持ち梁）、`supported_supported`（両端単純支持梁）、`fixed_fixed`（両端固定梁） | [3章](docs/3_supports.md) |
 | 3 | 応力（一発破壊） | `bending_stress`（曲げ応力と、一発破壊に対する安全率） | [4章](docs/4_strength.md) |
-| 4 | 疲労（疲労破壊） | `fatigue`（疲労破壊に対する安全率と、壊れるまでの回数） | [5章](docs/5_fatigue.md) |
+| 4 | 疲労（疲労破壊） | `fatigue_one_way`（片振り。押しボタンのように、片側だけに力をかけて離す場合）、`fatigue_two_way`（両振り。左右に倒すレバーのように、反対側にも同じ力をかける場合）。どちらも、疲労破壊に対する安全率と、壊れるまでの回数を求める | [5章](docs/5_fatigue.md) |
 
 解説には、ほかに [1章 設計の考え方の概要](docs/1_overview.md)、[6章 材料の値](docs/6_materials.md)、[7章 寸法の決め方](docs/7_dimensions.md)、[8章 板バネ式ボタンの設計例](docs/8_button_example.md) があります。
 
@@ -101,7 +101,8 @@ beam_py/
 │  ├─ variables.py      unknown1 などの変数と、結果の表に出す単位と意味
 │  ├─ sections.py       断面
 │  ├─ supports.py       梁の支え方
-│  ├─ strength.py       応力と疲労
+│  ├─ strength.py       応力（一発破壊）
+│  ├─ fatigue.py        疲労破壊（片振りと両振り）
 │  ├─ solver.py         連立方程式を解く
 │  └─ plots.py          グラフ
 ├─ example.py           使用例

@@ -29,7 +29,7 @@
 | 1 | 断面 | 断面の寸法（幅 $w$ 、高さ $h$ など） | 断面二次モーメント $I$ （曲がりにくさ）、断面係数 $Z$ （曲げ応力の出にくさ） | `rectangle` など | [2章](2_sections.md) |
 | 2 | 梁の支え方 | 弾性率 $E$ 、長さ $l$ 、たわみ量 $\delta$ | 押す力 $F$ 、最大曲げモーメント $M_{max}$ | `fixed_free` など | [3章](3_supports.md) |
 | 3 | 一発破壊 | 引張強さ $\sigma_B$ | 最大の曲げ応力 $\sigma_M$ 、安全率 $S$ | `bending_stress` | [4章](4_strength.md) |
-| 4 | 疲労破壊 | S-N曲線の係数 $a$ 、 $b$ 、押す回数 $N$ | 疲労強度 $\sigma_w$ 、安全率 $S_f$ | `fatigue` | [5章](5_fatigue.md) |
+| 4 | 疲労破壊 | S-N曲線の係数 $a$ 、 $b$ 、繰り返し回数 $N$ | 疲労強度 $\sigma_w$ 、安全率 $S_f$ | `fatigue_one_way` か `fatigue_two_way` | [5章](5_fatigue.md) |
 
 その後の章では、プログラムに書く材料の値（[6章](6_materials.md)）、安全率の目標から寸法を決める方法（[7章](7_dimensions.md)）、板バネ式ボタンの設計例（[8章](8_button_example.md)）を説明する。
 
@@ -45,16 +45,18 @@
 
 分かっている値には数値を、知りたい値には `unknown1` 、 `unknown2` 、 `unknown3` を書く。`unknown` の数は、書く部品の数より1つ少なくし、各部品について1つまでとする。ここでは、押す力 `F` と、2つの安全率 `S` 、 `S_f` を求める。
 
+疲労の部品は、力のかかり方で選ぶ。ボタンのように、押すときだけ力がかかる場合（片振り）は `fatigue_one_way` を、左右に倒すレバーのように、反対側にも同じ大きさの力がかかる場合（両振り）は `fatigue_two_way` を書く（[5.5節](5_fatigue.md#55-片振りと両振りの安全率)）。
+
 ```python
 from beam import *
 
 result = solve_beam(
-    rectangle(w=5, h=0.7),                           # 1. 断面：幅 w [mm]、高さ h [mm]
-    fixed_free(E=2300, l=15, delta=2, F=unknown1),   # 2. 支え方：弾性率 E [MPa]、長さ l [mm]、たわみ量 delta [mm]、押す力 F [N]
-    bending_stress(sigma_B=45, S=unknown2),          # 3. 一発破壊：引張強さ sigma_B [MPa]、安全率 S
-    fatigue(a=1.9, b=0.15, N=1e6, S_f=unknown3),     # 4. 疲労破壊：S-N曲線の係数 a と b、押す回数 N、安全率 S_f
+    rectangle(w=5, h=0.7),                                 # 1. 断面：幅 w [mm]、高さ h [mm]
+    fixed_free(E=2300, l=15, delta=2, F=unknown1),         # 2. 支え方：弾性率 E [MPa]、長さ l [mm]、たわみ量 delta [mm]、押す力 F [N]
+    bending_stress(sigma_B=45, S=unknown2),                # 3. 一発破壊：引張強さ sigma_B [MPa]、安全率 S
+    fatigue_one_way(a=1.9, b=0.15, N=1e6, S_f=unknown3),   # 4. 疲労破壊（片振り）：S-N曲線の係数 a と b、押す回数 N、安全率 S_f
 )
-plot_goodman(result).show()                          # 結果をグラフにして、ブラウザで開く
+plot_goodman(result).show()                                # 結果をグラフにして、ブラウザで開く
 ```
 
 実行すると、部品の模式図と式、全部の変数の値に続いて、答えが表示される。
@@ -76,7 +78,7 @@ solve_beam(
     rectangle(w=5, h=unknown1),
     fixed_free(E=2300, l=15, delta=2, F=unknown2),
     bending_stress(sigma_B=45, S=unknown3),
-    fatigue(a=1.9, b=0.15, N=1e6, S_f=1.5),
+    fatigue_one_way(a=1.9, b=0.15, N=1e6, S_f=1.5),
 )
 ```
 

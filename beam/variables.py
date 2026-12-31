@@ -11,7 +11,7 @@ Z = 10**sympy.Symbol("log10_Z")                    # 断面係数
 M = 10**sympy.Symbol("log10_M")                    # 曲げモーメントの最大値
 sigma = 10**sympy.Symbol("log10_sigma")            # 曲げ応力の最大値
 strength = 10**sympy.Symbol("log10_strength")      # 引張強さ（応力の部品に書いた sigma_B を、疲労の部品でも使うための変数）
-sigma_w = 10**sympy.Symbol("log10_sigma_w")        # N 回で壊れる応力振幅（平均応力が 0 のとき）
+sigma_w = 10**sympy.Symbol("log10_sigma_w")        # 両振り（平均応力が 0）のとき、N 回で壊れる応力振幅
 
 # 変数の説明を {変数名: [単位, 意味]} の形でまとめた辞書。結果を表示するときに使う
 VARIABLE_INFO = {
@@ -33,7 +33,9 @@ VARIABLE_INFO = {
     "S":       ["[-]",    "一発破壊に対する安全率"],
     "a":       ["[-]",    "S-N曲線の係数"],
     "b":       ["[-]",    "S-N曲線の指数"],
-    "N":       ["[回]",   "押す回数"],
-    "sigma_w": ["[MPa]",  "N 回で壊れる応力振幅"],
+    "N":       ["[回]",   "繰り返し回数"],
+    "sigma_a": ["[MPa]",  "応力振幅"],
+    "sigma_m": ["[MPa]",  "平均応力"],
+    "sigma_w": ["[MPa]",  "両振りの疲労強度"],
     "S_f":     ["[-]",    "疲労破壊に対する安全率"],
 }
