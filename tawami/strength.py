@@ -1,7 +1,7 @@
 """応力の関数（曲げ応力と、一発破壊）"""
 import sympy                                    # 数式を扱うライブラリ。使うときは、sympy.Eq のように「sympy.」を付ける
-from beam.variables import Z, M, sigma          # 断面係数、曲げモーメントの最大値、曲げ応力の最大値
-from beam.variables import strength             # 引張強さ
+from tawami.variables import Z, M, sigma        # 断面係数、曲げモーメントの最大値、曲げ応力の最大値
+from tawami.variables import strength           # 引張強さ
 
 
 # 関数の引数と、返す3つの値（模式図、式、変数）の説明は、sections.py の最初に書いてある

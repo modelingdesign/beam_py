@@ -5,7 +5,7 @@
 """
 import math                                       # 対数の計算に使う
 import plotly.graph_objects                       # グラフを描くライブラリ。使うときは、plotly.graph_objects.Figure のように書く
-from beam.fatigue import breaking_amplitude       # S-N曲線の線を引くための計算
+from tawami.fatigue import breaking_amplitude     # S-N曲線の線を引くための計算
 
 # グラフの色（解説の図と同じ色にしている）
 BLUE = "#1f5fa8"
