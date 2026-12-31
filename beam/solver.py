@@ -23,12 +23,12 @@ def solve_equations(equations):
         raise ValueError("答えが見つかりません。0 や実現できない数値が無いか、unknown にする変数がそれでよいかを見直してください") from None
 
 
-def calculate_beam(*parts):                                      # *parts：いくつ渡しても、まとめて parts に入る
-    """計算だけをする（表示はしない）。部品（断面、梁、応力、疲労）の式を、連立方程式として解き、結果の表と、答えの変数名のリストを返す"""
-    # 1. 部品の「式、変数」を取り出して、1つにまとめる
+def calculate_beam(*parts):                                      # *parts：rectangle(…) などを、いくつ渡しても、まとめて parts に入る
+    """計算だけをする（表示はしない）。断面、梁、応力、疲労の関数が返した式を、連立方程式として解き、結果の表と、答えの変数名のリストを返す"""
+    # 1. それぞれの関数が返した「式、変数」を取り出して、1つにまとめる
     equations = []                                               # 全部の式を入れるリスト
     variables = {}                                               # 全部の変数を入れる辞書
-    for figure, part_equations, part_variables in parts:         # 部品を1つずつ取り出す（模式図の figure は、計算には使わない）
+    for figure, part_equations, part_variables in parts:         # 関数1つ分ずつ取り出す（模式図の figure は、計算には使わない）
         equations.extend(part_equations)                         # 式を後ろに足す
         variables.update(part_variables)                         # 変数を後ろに足す
 
@@ -57,8 +57,8 @@ def show_result(table, answer_names):
 def solve_beam(*parts, show_figure=True):
     """計算と表示の両方をする。結果の表を返す（show_figure=False なら模式図を表示しない）"""
     if show_figure:                                              # 模式図は、計算がエラーで止まっても見えるように、先に表示する
-        for figure, part_equations, part_variables in parts:     # 部品を1つずつ取り出す（ここで使うのは figure だけ）
+        for figure, part_equations, part_variables in parts:     # 関数1つ分ずつ取り出す（ここで使うのは figure だけ）
             print(figure)
-    table, answer_names = calculate_beam(*parts)                 # 計算する（*parts：まとめた部品を、1つずつに戻して渡す）
+    table, answer_names = calculate_beam(*parts)                 # 計算する（*parts：まとめたものを、1つずつに戻して渡す）
     show_result(table, answer_names)                             # 結果の表と答えを表示する
     return table                                                 # result = solve_beam(…) とすれば、result.loc["F", "値"] で数値を取り出せる

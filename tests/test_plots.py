@@ -13,7 +13,7 @@ def is_close(actual, expected):
 
 
 def calculate_cantilever(fatigue, h, N, S_f):
-    """ABS樹脂の片持ち梁を計算して、結果の表を返す（fatigue には、疲労の部品の関数を渡す）"""
+    """ABS樹脂の片持ち梁を計算して、結果の表を返す（fatigue には、疲労の関数を渡す）"""
     table, answer_names = beam.calculate_beam(
         beam.rectangle(w=5, h=h),
         beam.fixed_free(E=2300, l=15, delta=2, F=beam.unknown1),
@@ -25,7 +25,7 @@ def calculate_cantilever(fatigue, h, N, S_f):
 
 def test_goodman():
     """修正グッドマン線図：この梁の点は、選んだ方（片振りか両振り）の応力の所に、壊れる応力の点は、境目の線の上にあるか"""
-    # [疲労の部品, 平均応力は曲げ応力の何倍か, 応力振幅は曲げ応力の何倍か]
+    # [疲労の関数, 平均応力は曲げ応力の何倍か, 応力振幅は曲げ応力の何倍か]
     loads = [
         [beam.fatigue_one_way, 1/2, 1/2],
         [beam.fatigue_two_way, 0,   1],
@@ -40,8 +40,8 @@ def test_goodman():
 
 
 def test_sn_curve():
-    """S-N曲線：線が選んだ方の1本だけで、疲労の部品で計算した結果と合うか"""
-    # [疲労の部品, グラフの題名に入る言葉, 平均応力は応力振幅の何倍か]
+    """S-N曲線：線が選んだ方の1本だけで、疲労の関数で計算した結果と合うか"""
+    # [疲労の関数, グラフの題名に入る言葉, 平均応力は応力振幅の何倍か]
     loads = [
         [beam.fatigue_one_way, "片振り", 1],
         [beam.fatigue_two_way, "両振り", 0],
@@ -49,7 +49,7 @@ def test_sn_curve():
     for fatigue, load_name, mean_ratio in loads:
         table = calculate_cantilever(fatigue, h=0.7, N=beam.unknown3, S_f=1)                # S_f=1：ちょうど壊れる回数 N を求める
         N, sigma_a = table.loc["N", "値"], table.loc["sigma_a", "値"]
-        assert is_close(breaking_amplitude(a=1.9, b=0.15, N=N, sigma_B=45, mean_ratio=mean_ratio), sigma_a)   # 線を引く式と、部品の計算が合うか
+        assert is_close(breaking_amplitude(a=1.9, b=0.15, N=N, sigma_B=45, mean_ratio=mean_ratio), sigma_a)   # 線を引く式と、疲労の関数の計算が合うか
         graph = beam.plot_sn_curve(table)
         limit_line, breaking_point, beam_point = graph.data                                 # 線が2本以上あれば、ここで止まる
         assert load_name in graph.layout.title.text
