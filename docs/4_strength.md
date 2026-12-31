@@ -32,7 +32,7 @@ $$
 
 曲げ応力の式は、梁の使い方によって2通りに書き直せる。
 
-1つ目は、棚板のように、梁に働く荷重 $F$ が決まっている場合である。曲げ応力の式 $\sigma_M = M_{max}/Z$ に、 $M_{max} = Fl/C_M$ を代入すると、
+1つ目は、棚板（[9章](9_shelf_example.md)）のように、梁に働く荷重 $F$ が決まっている場合である。曲げ応力の式 $\sigma_M = M_{max}/Z$ に、 $M_{max} = Fl/C_M$ を代入すると、
 
 $$
 \sigma_M = \frac{M_{max}}{Z} = \frac{Fl}{C_MZ}
@@ -40,7 +40,7 @@ $$
 
 となる。
 
-2つ目は、板バネのように、梁をたわませる量 $\delta$ が決まっている場合である。このときの荷重 $F$ は、「決まった量だけたわませるのに必要な力」として後から決まり、 $F = C_\delta EI\delta/l^3$ となる（[3.2節](3_supports.md#32-たわみ量が決まっている場合の荷重)）。これと $Z = I/e$ （[2.1節](2_sections.md#21-断面の形で決まる値)）を、1つ目の場合の式 $\sigma_M = Fl/(C_MZ)$ に代入すると、
+2つ目は、板バネ（[8章](8_button_example.md)）のように、梁をたわませる量 $\delta$ が決まっている場合である。このときの荷重 $F$ は、「決まった量だけたわませるのに必要な力」として後から決まり、 $F = C_\delta EI\delta/l^3$ となる（[3.2節](3_supports.md#32-たわみ量が決まっている場合の荷重)）。これと $Z = I/e$ （[2.1節](2_sections.md#21-断面の形で決まる値)）を、1つ目の場合の式 $\sigma_M = Fl/(C_MZ)$ に代入すると、
 
 $$
 \sigma_M = \frac{Fl}{C_MZ} = \frac{C_\delta EI\delta}{l^3}\cdot\frac{l}{C_M}\cdot\frac{e}{I} = \frac{C_\delta}{C_M}\cdot\frac{Ee\delta}{l^2} = \frac{C_\sigma Ee\delta}{l^2}
