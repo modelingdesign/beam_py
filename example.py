@@ -54,6 +54,7 @@ for height in [0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75,
 plot_safety_factors(tables, "h", target_S=2, target_S_f=1.5).show()
 
 # 使い方5：使い方1の梁を、反対側にも同じだけ押す場合（両振り）。fatigue_one_way を、fatigue_two_way に替える
+# a と b も、両振り用の値に替える（ABS樹脂は、両振り用の値が無いので、使い方1と同じ値のまま。解説の6.1節）
 result = solve_beam(
     rectangle(w=5, h=0.7),
     fixed_free(E=2300, l=15, delta=2, F=unknown1),
