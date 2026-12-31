@@ -3,8 +3,11 @@
 使い方：リポジトリの一番上のフォルダで「python -m pytest」を実行する。全部合っていれば「passed」と表示される。
 """
 import math               # 円周率と、数値の比較に使う
+import threading          # 2つの計算を、同時に動かすために使う
+import mpmath             # sympy が、数値の計算に使っているライブラリ
 import pytest             # テスト用のライブラリ
 import tawami             # 調べるプログラム
+from tawami.supports import forces_along_beam    # せん断力図と曲げモーメント図の計算
 
 
 def is_close(actual, expected):
@@ -99,3 +102,37 @@ def test_wrong_number_of_unknowns():
             tawami.rectangle(w=5, h=tawami.unknown1),
             tawami.fixed_free(E=2300, l=15, delta=2, F=tawami.unknown2),
         )
+
+
+def test_forces_along_beam():
+    """梁の位置ごとの曲げモーメントの最大値が、支え方の関数で計算した M と合うか。せん断力が、曲げモーメントの傾きと合うか"""
+    for support in [tawami.fixed_free, tawami.supported_supported, tawami.fixed_fixed]:
+        table, answer_names = tawami.calculate_beam(
+            tawami.rectangle(w=5, h=0.7),
+            support(E=2300, l=15, delta=2, F=tawami.unknown1),
+        )
+        positions, shear_forces, moments = forces_along_beam(support, 15, table.loc["F", "値"])
+        assert is_close(max(abs(moment) for moment in moments), table.loc["M", "値"])
+        for step in range(len(positions) - 1):            # となり合う2つの位置ごとに、傾きを計算する
+            distance = positions[step + 1] - positions[step]
+            if distance > 0:                              # 中央の、すぐ左とすぐ右の組は、同じ位置なので飛ばす
+                assert is_close((moments[step + 1] - moments[step])/distance, shear_forces[step])
+    with pytest.raises(ValueError):                       # 支え方の関数でないものを渡すと、止まるか
+        forces_along_beam("片持ち梁", 15, 1)
+
+
+def test_two_calculations_at_once():
+    """操作画面を2つ開いたときのように、同時に計算しても、全部終わるか。計算の桁数の設定が、変わっていないか"""
+    digits_before = mpmath.mp.prec
+
+    def calculate_many_times():
+        for count in range(10):
+            test_height_for_target()
+
+    threads = [threading.Thread(target=calculate_many_times, daemon=True) for number in range(2)]    # daemon=True：計算が終わらなくても、テストは終われるようにする
+    for thread in threads:
+        thread.start()                                    # 1つ目の計算が終わるのを待たずに、2つ目を始める
+    for thread in threads:
+        thread.join(timeout=30)                           # 終わるまで待つ（30秒で、待つのをやめる）
+        assert not thread.is_alive()
+    assert mpmath.mp.prec == digits_before

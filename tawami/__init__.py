@@ -10,4 +10,4 @@ from tawami.supports import fixed_free, fixed_fixed, supported_supported        
 from tawami.strength import bending_stress                                      # 応力（一発破壊）
 from tawami.fatigue import fatigue_one_way, fatigue_two_way                     # 疲労破壊（片振りと両振り）
 from tawami.solver import calculate_beam, show_result, solve_beam               # 計算だけ、表示だけ、計算と表示の両方
-from tawami.plots import plot_goodman, plot_sn_curve, plot_safety_factors       # グラフ
+from tawami.plots import plot_goodman, plot_sn_curve, plot_safety_factors, plot_beam_forces    # グラフ

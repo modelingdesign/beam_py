@@ -5,6 +5,7 @@
 import math                                       # 数値の比較に使う
 import tawami                                     # 調べるプログラム
 from tawami.fatigue import breaking_amplitude     # S-N曲線の線を引くための計算
+from tawami.plots import mark_current_dimension   # 今の寸法の線を足す関数
 
 
 def is_close(actual, expected):
@@ -69,3 +70,31 @@ def test_safety_factors():
         assert fatigue_line.y[step] == tables[step].loc["S_f", "値"]
     assert list(static_target.y) == [2, 2]
     assert list(fatigue_target.y) == [1.5, 1.5]
+
+
+def test_current_dimension():
+    """寸法を変えたときの安全率：今の寸法の線が、渡した値の所に引かれるか"""
+    tables = [calculate_cantilever(tawami.fatigue_one_way, h=height, N=1e6, S_f=tawami.unknown3) for height in [0.3, 0.7]]
+    graph = mark_current_dimension(tawami.plot_safety_factors(tables, "h", target_S=2, target_S_f=1.5), 0.5)
+    assert graph.layout.shapes[0].x0 == graph.layout.shapes[0].x1 == 0.5
+
+
+def test_beam_forces():
+    """曲げモーメント図：線の最大値と、橙の点が、計算した最大曲げモーメント M と合うか。点の位置が、解説の3.3節の図と同じか"""
+    # [支え方の関数, 曲げモーメントの大きさが最大になる位置]（長さが 15 [mm] なので、中央は 7.5 [mm]）
+    supports = [
+        [tawami.fixed_free, {0}],
+        [tawami.supported_supported, {7.5}],
+        [tawami.fixed_fixed, {0, 7.5, 15}],
+    ]
+    for support, largest_positions in supports:
+        table, answer_names = tawami.calculate_beam(
+            tawami.rectangle(w=5, h=0.7),
+            support(E=2300, l=15, delta=2, F=tawami.unknown1),
+        )
+        graph = tawami.plot_beam_forces(table, support)
+        moment_line, *points = [trace for trace in graph.data if trace.yaxis == "y3"]        # 3段目の図の、線と点を取り出す（*points：残り全部をリストで受け取る）
+        assert is_close(max(abs(moment) for moment in moment_line.y), table.loc["M", "値"])
+        for point in points:
+            assert is_close(abs(point.y[0]), table.loc["M", "値"])
+        assert {point.x[0] for point in points} == largest_positions                         # { }：同じ値を1つにまとめた集まり。中央の点は2つ重なっている
