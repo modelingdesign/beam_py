@@ -4,7 +4,7 @@
 """
 import math               # 円周率と、数値の比較に使う
 import pytest             # テスト用のライブラリ
-import beam03 as beam     # 調べるプログラム。ファイルを分けた後は、この行だけを「import beam」に直す
+import beam               # 調べるプログラム
 
 
 def is_close(actual, expected):
