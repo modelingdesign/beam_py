@@ -69,6 +69,13 @@ def test_formula_text():
     assert formulas.formula_text("sigma_N", "<sigma_w>", table) == r"$\sigma_N = \sigma_w = 10.76$ [MPa]"    # 同じ数は、2回書かない
 
 
+def test_target_text():
+    """安全率が目標に届いているかどうかで、数式の不等号と印が変わるか（この例の S は約2.1）"""
+    table = calculate(tawami.rectangle, tawami.fixed_free, tawami.fatigue_one_way)
+    assert formulas.target_text("S", table, 2) == r"$\geqq 2$ ○"
+    assert formulas.target_text("S", table, 3) == r"$\lt 3$ ×"
+
+
 def test_number_text():
     """大きい数や小さい数が、1.83e+06 のような書き方にならないか"""
     assert formulas.number_text(1830000, digits=3) == "1830000"

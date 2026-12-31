@@ -1,17 +1,24 @@
-"""判定と直し方が、安全率の計算と合っているかを確かめるテスト
+"""答えの求め方、判定、直し方が、安全率の計算と合っているかを確かめるテスト
 
 使い方：リポジトリの一番上のフォルダで「python -m pytest」を実行する。
 """
+import math                                                 # 数値の比較に使う
+import pytest                                               # テスト用のライブラリ
 import tawami                                               # 調べるプログラム
 from tawami import unknown1, unknown2, unknown3             # 知りたい値に書く変数
 from tawami.screen import advice                            # 判定と直し方
 
 # 解説の1.4節の計算例（ABS樹脂の片持ち梁を、2 [mm] たわませて100万回押す）を、advice.py に渡す辞書の形で書いたもの
 EXAMPLE = {
-    "section": tawami.rectangle, "sizes": {"w": 5, "h": 0.7},
-    "support": tawami.fixed_free, "l": 15, "delta": 2, "F": unknown1,
-    "E": 2300, "sigma_B": 45, "fatigue": tawami.fatigue_one_way, "a": 1.9, "b": 0.15, "N": 1e6,
+    "section": tawami.rectangle, "size_names": ["w", "h"], "w": 5, "h": 0.7,
+    "support": tawami.fixed_free, "E": 2300, "l": 15, "delta": 2, "F": unknown1,
+    "sigma_B": 45, "fatigue": tawami.fatigue_one_way, "a": 1.9, "b": 0.15, "N": 1e6,
 }
+
+
+def is_close(actual, expected):
+    """2つの数値が、0.1 [%] 以内で一致しているか"""
+    return math.isclose(actual, expected, rel_tol=1e-3)
 
 
 def judge_heading(design, target_S, target_S_f):
@@ -45,24 +52,55 @@ def test_limits_of_example():
     assert [limit[:3] for limit in limits] == [["l", 20.5, "以上"], ["h", 0.377, "以下"], ["delta", 1.07, "以下"]]
 
 
+def test_one_unknown():
+    """知りたい値が1つのとき：その値と、2つの安全率が求まるか"""
+    design, table = advice.solve_design(EXAMPLE, ["F"], target_S=2, target_S_f=1.5)
+    assert is_close(table.loc["F", "値"], 0.5844) and is_close(table.loc["S", "値"], 2.096)         # 解説の1.4節の、1つ目の例
+    # 解説の8.4節：高さを 1.0 [mm] に決めてから、力が 1 [N] になる幅を求める
+    button = {**EXAMPLE, "l": 15, "delta": 0.7, "F": 1, "h": 1.0}
+    design, table = advice.solve_design(button, ["w"], target_S=2, target_S_f=1.5)
+    assert is_close(table.loc["w", "値"], 8.385)
+
+
+def test_two_unknowns():
+    """知りたい値が2つのとき：厳しい方の安全率が、ちょうど目標になる値が求まるか"""
+    design, table = advice.solve_design(EXAMPLE, ["F", "h"], target_S=2, target_S_f=1.5)
+    assert is_close(table.loc["h", "値"], 0.3777) and is_close(table.loc["F", "値"], 0.09177)       # 解説の1.4節の、2つ目の例
+    assert design["h"] == table.loc["h", "値"] and design["F"] == unknown1                          # 求めた高さが、数値で書き込まれている
+    design, table = advice.solve_design(EXAMPLE, ["F", "h"], target_S=6, target_S_f=1.5)            # S の目標を大きくすると、S の方が厳しくなる
+    assert table.loc["S", "値"] == 6 and table.loc["S_f", "値"] > 1.5
+    design, table = advice.solve_design(EXAMPLE, ["F", "N"], target_S=6, target_S_f=1)              # 回数を求めるときは、いつも S_f の目標に合わせる
+    assert is_close(table.loc["N", "値"], 1.657e5)                                                  # example.py の使い方2と同じ、壊れるまでの回数
+    button = {**EXAMPLE, "l": 15, "delta": 0.7, "F": 1}
+    design, table = advice.solve_design(button, ["w", "h"], target_S=2, target_S_f=1.5)             # 幅と高さを、同時に求める
+    assert is_close(table.loc["h", "値"], 1.079) and is_close(table.loc["w", "値"], 6.674)
+
+
+def test_impossible_unknowns():
+    """決められない組み合わせは、間違った答えを出さずに、止まるか"""
+    for unknown_names in [["N"], ["sigma_B"], ["F", "w"]]:                                          # 例：たわみが決まっていると、幅と力は、1組に決まらない
+        with pytest.raises(ValueError):
+            advice.solve_design({**EXAMPLE, "F": 1}, unknown_names, target_S=2, target_S_f=1.5)
+
+
 def test_all_limits_meet_targets():
-    """断面、支え方、押し方、使い方を変えても、直し方の値で計算すれば、2つの安全率が目標以上になるか"""
+    """断面、支え方、力のかけ方、知りたい値を変えても、直し方の値で計算すれば、2つの安全率が目標以上になるか"""
     sections = [
         [tawami.rectangle, {"w": 5, "h": 0.7}],
         [tawami.hollow_rectangle, {"w": 5, "h": 2, "w_in": 3, "h_in": 1}],
         [tawami.circle, {"d": 1.5}],
         [tawami.hollow_circle, {"d": 2, "d_in": 1}],
     ]
-    # [支え方の関数, 疲労の関数, 先に決まっている値, S の目標]（S の目標が 6 のときは、疲労破壊より、一発破壊の目標で寸法が決まる）
+    # [支え方の関数, 疲労の関数, 先に決まっている値と、知りたい値, S の目標]（S の目標が 6 のときは、疲労破壊より、一発破壊の目標で寸法が決まる）
     conditions = [
         [tawami.fixed_free, tawami.fatigue_one_way, {"delta": 2, "F": unknown1}, 2],
         [tawami.supported_supported, tawami.fatigue_two_way, {"delta": 2, "F": unknown1}, 6],
         [tawami.fixed_fixed, tawami.fatigue_one_way, {"delta": unknown1, "F": 100}, 6],
-        [tawami.fixed_free, tawami.fatigue_two_way, {"delta": unknown1, "F": 100}, 2],
+        [tawami.fixed_free, tawami.fatigue_two_way, {"delta": 2, "F": 1, "E": unknown1}, 2],
     ]
     for section, sizes in sections:
         for support, fatigue, load, target_S in conditions:
-            design = {**EXAMPLE, "section": section, "sizes": sizes, "support": support, "fatigue": fatigue, **load}
+            design = {**EXAMPLE, "section": section, "size_names": list(sizes), **sizes, "support": support, "fatigue": fatigue, **load}
             limits = advice.find_limits(design, target_S, target_S_f=1.5)
             assert len(limits) >= 2                                                                 # 長さと、決まっている値は、どの条件でも直し方がある
             for variable_name, limit, direction, table in limits:
@@ -82,6 +120,7 @@ def test_size_problem():
     """穴が断面より大きいときだけ、直し方の文を返すか"""
     assert advice.size_problem({"w": 5, "h": 0.7}) == ""
     assert advice.size_problem({"d": 2, "d_in": 1}) == ""
+    assert advice.size_problem({"d_in": 3}) == ""                                                   # 断面の直径が、まだ決まっていないとき
     assert "直径" in advice.size_problem({"d": 2, "d_in": 2})
     assert "高さ" in advice.size_problem({"w": 5, "h": 2, "w_in": 3, "h_in": 2.5})
 
@@ -91,6 +130,6 @@ def test_dimension_range():
     limits = advice.find_limits(EXAMPLE, target_S=2, target_S_f=1.5)
     heights = [table.loc["h", "値"] for table in advice.calculate_dimension_range(EXAMPLE, "h", limits)]
     assert min(heights) < 0.377 and max(heights) > 0.7
-    hollow = {**EXAMPLE, "section": tawami.hollow_circle, "sizes": {"d": 2, "d_in": 1.9}}
+    hollow = {**EXAMPLE, "section": tawami.hollow_circle, "size_names": ["d", "d_in"], "d": 2, "d_in": 1.9}
     for table in advice.calculate_dimension_range(hollow, "d", []):                                 # 穴より小さい断面は、計算しない
         assert table.loc["d", "値"] > 1.9

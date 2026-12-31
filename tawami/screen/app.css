@@ -19,21 +19,7 @@ h2 {
 }
 h3 {
   font-size: 1.1rem !important;
-}
-
-/* 題名と、見立ての絵：広い画面では横に並べ、スマートフォンでは縦に並べる */
-.title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 32px;
-}
-.title > div {
-  flex: 1 1 320px;
-}
-svg.model {
-  max-width: 100%;
-  height: auto;
+  word-break: keep-all;    /* 「一発破壊」のような言葉の途中では、折り返さない */
 }
 
 /* 見出しの後ろの小さい文字：1行に入らないときは、まとめて次の行に送る */
@@ -81,9 +67,26 @@ h3 small {
   background: #e8eef6 !important;
 }
 
-/* 数字を打つ欄の幅 */
+/* 数字を打つ欄：1行に「名前、欄、求めるのチェック」の3つを並べて、縦にそろえる */
+.inputs {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) max-content max-content;    /* 狭い画面では、名前の列だけを縮めて、折り返す */
+  align-items: center;
+  gap: 4px 12px;
+}
 input[type="text"] {
   width: 5rem !important;
+}
+
+/* 「求める」を付けた値の答え：欄と見分けられるように、薄い青の地にする */
+.answer {
+  display: inline-block;
+  min-width: 5rem;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: #e8eef6;
+  color: #1f5fa8;
+  font-weight: bold;
 }
 
 /* 判定の枠：薄い赤、黄、緑の地にする */
@@ -99,6 +102,15 @@ input[type="text"] {
 }
 .admonition.success {
   background: #e8f5e9;
+}
+
+/* スマートフォンでは、判定の枠を小さくして、入力欄が隠れにくいようにする */
+@media (max-width: 600px) {
+  .admonition {
+    padding: 8px 12px !important;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
 }
 
 /* 判定と、入力の間違いの知らせ：入力欄を直している間に、画面の下に隠れないように、下の端に貼り付ける */
