@@ -21,6 +21,26 @@ h3 {
   font-size: 1.1rem !important;
 }
 
+/* 題名と、見立ての絵：広い画面では横に並べ、スマートフォンでは縦に並べる */
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 32px;
+}
+.title > div {
+  flex: 1 1 320px;
+}
+svg.model {
+  max-width: 100%;
+  height: auto;
+}
+
+/* 見出しの後ろの小さい文字：1行に入らないときは、まとめて次の行に送る */
+h3 small {
+  display: inline-block;
+}
+
 /* 入力欄の4つのまとまり：広い画面では2列に、スマートフォンでは1列に並べる */
 .blocks {
   display: grid;
@@ -74,7 +94,7 @@ input[type="text"] {
 .admonition.danger {
   background: #fdecea;
 }
-.admonition.warn {
+.admonition.warning {
   background: #fff4e0;
 }
 .admonition.success {
@@ -82,10 +102,10 @@ input[type="text"] {
 }
 
 /* 判定と、入力の間違いの知らせ：入力欄を直している間に、画面の下に隠れないように、下の端に貼り付ける */
-[data-cell-name="calculation"], [data-cell-name="judgment"] {
+[data-cell-name="judgment"] {
   position: sticky;
   bottom: -20px;
-  z-index: 10;
+  z-index: 40;    /* 手前に出す順番。marimo は、使っている入力欄のセルを 30 にするので、それより大きくする */
 }
 
 /* 直し方の表：「20.5 [mm] 以上」のような値を、途中で折り返さない */
@@ -93,18 +113,15 @@ td strong {
   white-space: nowrap;
 }
 
-/* 主な計算結果：画面の幅に合わせて、横に並べる数を変える */
-.results {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 8px;
+/* 計算の式と答えの枠：入力欄と見分けられるように、灰色の地にする */
+.calculation {
+  padding: 6px 12px 10px;
+  border-radius: 8px;
+  background: #f3f4f6;
+  line-height: 1.5;
 }
-:host(marimo-stat) .bg-card {    /* :host(…)：marimo の部品の内側を指す書き方 */
-  height: 100%;                  /* 枠の高さを、隣の枠とそろえる */
-  padding: 12px 16px;
-}
-:host(marimo-stat) h3 {
-  font-size: 0.9rem !important;
+.calculation .paragraph {
+  margin: 4px 0;
 }
 
 /* 横に並べた選択肢（グラフの「変える所」）：入りきらない選択肢は、次の行に送る */
