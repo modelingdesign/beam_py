@@ -1,0 +1,170 @@
+# 計算の流れ
+
+`solve_beam` を実行したときに、プログラムの中で何が起きているのかを、順に説明する。Python の変数、関数、リスト、辞書が分かれば読める。計算に使う式の意味は、[計算の考え方](../theory/1_overview.md)で説明している。
+
+## 1. 順番に計算せず、式を並べて、まとめて解く
+
+梁の計算を手で行うときは、断面二次モーメント、押す力、曲げモーメント、応力、安全率の順に、1つずつ値を求める。しかし、プログラムをこの順番で書くと、寸法から安全率は求められても、安全率から寸法は求められない。高さを求める計算、長さを求める計算、というように、求めたい値ごとに、逆向きの計算を書くことになる。
+
+そこで、このプログラムでは、計算の順番を決めない。断面や支え方の関数は、値を計算する代わりに、成り立つ式を並べて返す。集めた式は、最後に連立方程式としてまとめて解く（下の図）。こうすると、どの値が分かっていて、どの値が分からなくても、同じ式のままで解ける。
+
+<img src="../figures/program_flow.png" width="720" alt="断面、支え方、応力、疲労の関数が返した式を集めて、連立方程式として解き、結果の表を作る流れ">
+
+図：計算の流れ。橙の文字は、関数と関数をつなぐ変数、青の文字は、知りたい値を表す。
+
+表：`solve_beam` の中で行うこと
+
+| 順番 | すること | 書いてある所 |
+| :-: | :-- | :-- |
+| 1 | 断面、支え方、応力、疲労の関数が、式を返す | [`sections.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/sections.py)、[`supports.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/supports.py)、[`strength.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/strength.py)、[`fatigue.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/fatigue.py) |
+| 2 | 全部の関数の式を、1つのリストに集める | [`solver.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/solver.py) の `calculate_beam` |
+| 3 | 連立方程式を解く | `solver.py` の `solve_equations` |
+| 4 | 求めた数値で、結果の表を作る | `solver.py` の `calculate_beam` |
+| 5 | 表と答えを表示する | `solver.py` の `show_result` |
+
+ここからは、[1.4節](../theory/1_overview.md#14-プログラムで計算してみる)と同じ、次の計算を例にする。
+
+```python
+solve_beam(
+    rectangle(w=5, h=0.7),                                 # 断面
+    fixed_free(E=2300, l=15, delta=2, F=unknown1),         # 支え方
+    bending_stress(sigma_B=45, S=unknown2),                # 応力
+    fatigue_one_way(a=1.9, b=0.15, N=1e6, S_f=unknown3),   # 疲労
+)
+```
+
+## 2. 関数は、模式図、式、変数の3つを返す
+
+断面、支え方、応力、疲労の関数は、どれも同じ形をしている。長方形断面の関数は、次のように書いてある（「…」は、省いた所を表す）。
+
+```python
+# tawami/sections.py
+def rectangle(w, h):
+    # …
+    equations = [sympy.Eq(I, w*h**3/12),                       # 断面二次モーメント
+                 sympy.Eq(Z, w*h**2/6)]                        # 断面係数
+    variables = {"w": w, "h": h, "I": I, "Z": Z}
+    return figure, equations, variables
+```
+
+表：関数が返す3つの値
+
+| 名前 | 中身 | 使い道 |
+| :-- | :-- | :-- |
+| `figure` | 文字で描いた模式図と、計算式 | 結果と一緒に表示する。計算には使わない |
+| `equations` | 成り立つ式のリスト。`sympy.Eq(左辺, 右辺)` が「左辺 ＝ 右辺」を表す | 連立方程式として解く |
+| `variables` | 変数の名前と、その値の辞書 | 結果の表に、この順番で並べる |
+
+`sympy`（シンパイ）は、数式を、文字の入ったまま扱えるライブラリである。 `w` と `h` には、`solve_beam` に書いた値が、そのまま入る。数値を書けば数値が、`unknown1` を書けば、これから求める変数が入る。どちらの場合も、関数の中の式は同じである。そのため、1つの関数で、寸法から安全率を求めることも、安全率から寸法を求めることもできる。
+
+## 3. 関数と関数は、同じ変数でつながる
+
+断面の関数の `I` と `Z` には、数値も `unknown` も書かなかった。これらは [`variables.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/variables.py) に用意してある変数で、別の関数の式どうしをつなぐ役目をする。例えば、断面の関数は $I = wh^3/12$ という式を、支え方の関数は $F = 3EI\delta/l^3$ という式を返す。両方に同じ変数 `I` が入っているので、まとめて解くと、断面の寸法と押す力がつながる。
+
+例の計算では、次の9本の式が集まる。
+
+表：例の計算で集まる式と、求める変数（ $\sigma_B$ は引張強さ、 $\sigma$ は曲げ応力、 $\sigma_w$ は疲労強度で、単位はどれも[MPa]）
+
+| 関数 | 集まる式 | 新しく出てくる、つなぐ変数 | 知りたい値 |
+| :-- | :-- | :-- | :-- |
+| `rectangle` | $I = 5\times 0.7^3/12$ 、 $Z = 5\times 0.7^2/6$ | `I`、`Z` | なし |
+| `fixed_free` | $F = 3\times 2300I\times 2/15^3$ 、 $M = 15F$ | `M` | `F` |
+| `bending_stress` | $\sigma = M/Z$ 、 $\sigma_B = 45$ 、 $S = \sigma_B/\sigma$ | `sigma`、`strength` | `S` |
+| `fatigue_one_way` | $\sigma_w = 1.9\sigma_B/(10^6)^{0.15}$ 、 $1/S_f = \sigma/(2\sigma_w) + \sigma/(2\sigma_B)$ | `sigma_w` | `S_f` |
+| 合計 | 9本 | 6個 | 3個 |
+
+`strength` は、引張強さを表す変数である。引張強さは、応力の関数だけに書けば済むように、この変数を通して、疲労の関数でも使っている。
+
+連立方程式は、式の数と、求める変数の数が同じでないと、答えが1つに決まらない。例の計算では、式が9本あり、つなぐ変数が6個なので、知りたい値は、残りの3個になる。「`unknown` の数は、並べる関数の数より1つ少なくする」という決まりは、ここから来ている。
+
+断面をT字形に替えると、断面の関数が返す式は5本に増えるが、つなぐ変数も5個（`h_w`、`A`、`e`、`I`、`Z`）に増える。数の差は変わらないので、`unknown` の数も変わらない。
+
+## 4. 式を集めて解く
+
+`solve_beam` に並べた関数の返した値は、`calculate_beam` に渡される。`calculate_beam` は、関数ごとに分かれている式と変数を、1つずつにまとめてから、`solve_equations` で解く。
+
+```python
+# tawami/solver.py
+equations = []                                               # 全部の式を入れるリスト
+variables = {}                                               # 全部の変数を入れる辞書
+for figure, part_equations, part_variables in parts:         # 関数1つ分ずつ取り出す（模式図の figure は、計算には使わない）
+    equations.extend(part_equations)                         # 式を後ろに足す
+    variables.update(part_variables)                         # 変数を後ろに足す
+# …
+solved = solve_equations(equations)
+```
+
+`parts` には、`solve_beam` に並べた関数の数だけ、「模式図、式、変数」の組が入っている。いくつ並べても同じ書き方で集められるので、疲労を計算しないときは、疲労の関数を並べなければよい。
+
+`solve_equations` が答えを探す方法は、[連立方程式の解き方](solver.md)で説明する。
+
+## 5. 結果の表を作る
+
+`variables` には、変数の名前と、その値が入っている。この時点の値は、数値（`w` の 5 など）、知りたい値（`F` に書いた `unknown1` など）、つなぐ変数（`I` など）が混ざっている。そこで、求めた答えを当てはめて、全部を数値に直す。
+
+```python
+# tawami/solver.py
+for variable_name, value in variables.items():               # 変数名と値を1組ずつ取り出す
+    number = float(sympy.sympify(value).subs(solved))        # unknown1 や I を、求めた数値に置き換える（sympify：SymPy の数に直す）
+    table.loc[variable_name] = [number] + VARIABLE_INFO[variable_name]   # [値, 単位, 意味] の1行を、表に足す
+    if "unknown" in str(value):                              # unknown を書いた変数なら、名前を控えておく
+        answer_names.append(variable_name)
+```
+
+単位と意味は、`variables.py` の `VARIABLE_INFO` という辞書に書いてある。例の計算の表は、次のようになる。
+
+```
+            値    単位                    意味
+w            5    [mm]                断面の幅
+h          0.7    [mm]              断面の高さ
+I       0.1429  [mm^4]      断面二次モーメント
+Z       0.4083  [mm^3]                断面係数
+E         2300   [MPa]                  弾性率
+l           15    [mm]                梁の長さ
+delta        2    [mm]        押した所のたわみ
+F       0.5844     [N]                  押す力
+M        8.766  [N*mm]  曲げモーメントの最大値
+sigma    21.47   [MPa]        曲げ応力の最大値
+sigma_B     45   [MPa]                引張強さ
+S        2.096     [-]  一発破壊に対する安全率
+a          1.9     [-]           S-N曲線の係数
+b         0.15     [-]           S-N曲線の指数
+N        1e+06    [回]            繰り返し回数
+sigma_a  10.73   [MPa]                応力振幅
+sigma_m  10.73   [MPa]                平均応力
+sigma_w  10.76   [MPa]        両振りの疲労強度
+sigma_N  17.37   [MPa]        N 回で壊れる応力
+S_f     0.8093     [-]  疲労破壊に対する安全率
+```
+
+表には、途中の値も含めて、全部の変数が入っている。値を1つだけ取り出すときは、`result.loc["F", "値"]` のように、変数の名前と「値」を書く（`result` は、`solve_beam` が返した表）。
+
+## 6. 表示とグラフは、計算と分ける
+
+`solve_beam` は、模式図の表示、計算（`calculate_beam`）、結果の表示（`show_result`）を続けて行う関数である。少しずつ寸法を変えながら何度も計算するときや、操作画面のように、結果を別の形で見せるときは、計算だけをする `calculate_beam` を使う。
+
+グラフの関数は [`plots.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/plots.py) にある。どの関数も、結果の表を受け取ってグラフを返す。表に全部の値が入っているので、連立方程式を解き直さずに描ける。
+
+表：グラフの関数に渡すもの
+
+| 関数 | 渡すもの |
+| :-- | :-- |
+| `plot_goodman`、`plot_sn_curve` | 結果の表 |
+| `plot_beam_forces` | 結果の表と、支え方の関数 |
+| `plot_safety_factors` | 寸法を少しずつ変えて計算した、いくつもの表のリスト |
+
+## 7. プログラムを読む順番
+
+初めて読むときは、次の順番がよい。どのファイルも、ほとんどの行に短い説明が付いている。
+
+| 順番 | ファイル | 見る所 |
+| :-: | :-- | :-- |
+| 1 | [`example.py`](https://github.com/modelingdesign/tawami/blob/main/example.py) | 関数の並べ方と、グラフの出し方 |
+| 2 | [`tawami/sections.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/sections.py) | `rectangle`。ほかの関数も、同じ形をしている |
+| 3 | [`tawami/variables.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/variables.py) | つなぐ変数と、変数の単位と意味 |
+| 4 | [`tawami/solver.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/solver.py) | 式を集めて解き、表にする所 |
+| 5 | [`tawami/screen/app.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/screen/app.py) | 操作画面（[操作画面の仕組み](screen.md)） |
+
+---
+
+[解説の目次](../README.md) ｜ [連立方程式の解き方 →](solver.md)
