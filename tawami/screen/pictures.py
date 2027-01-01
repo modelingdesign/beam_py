@@ -50,7 +50,7 @@ C_SHAPE = f'<path d="M 40 40 H 140 V 58 H 58 V 92 H 140 V 110 H 40 Z" {SECTION}/
 
 def section_button(shape, shape_name):
     """断面を選ぶボタンの、絵と名前：形だけを、小さく描く"""
-    return f'{draw_picture(shape, width=56, height=40, area="36 36 108 78")}<small>{shape_name}</small>'
+    return f'{draw_picture(shape, width=40, height=29, area="36 36 108 78")}<small>{shape_name}</small>'
 
 
 def section_drawing(shape, sizes):
@@ -120,9 +120,9 @@ BOTH_FIXED = f"""
     <rect x="8" y="12" width="12" height="46" {WALL}/><rect x="132" y="12" width="12" height="46" {WALL}/>{BEAM_SIZES}
     <path d="M 20 34 C 46 34 50 58 76 58 C 102 58 106 34 132 34" {BEAM}/>{CENTER_DEFLECTION}
 """
-FIXED_FREE = draw_picture(LEFT_FIXED + TIP_FORCE, width=152, height=96)
-SUPPORTED_SUPPORTED = draw_picture(BOTH_SUPPORTED + CENTER_FORCE, width=152, height=96)
-FIXED_FIXED = draw_picture(BOTH_FIXED + CENTER_FORCE, width=152, height=96)
-FIXED_FREE_DISTRIBUTED = draw_picture(LEFT_FIXED + WHOLE_FORCE, width=152, height=96)
-SUPPORTED_SUPPORTED_DISTRIBUTED = draw_picture(BOTH_SUPPORTED + WHOLE_FORCE, width=152, height=96)
-FIXED_FIXED_DISTRIBUTED = draw_picture(BOTH_FIXED + WHOLE_FORCE, width=152, height=96)
+FIXED_FREE = draw_picture(LEFT_FIXED + TIP_FORCE, width=98, height=62, area="0 0 152 96")
+SUPPORTED_SUPPORTED = draw_picture(BOTH_SUPPORTED + CENTER_FORCE, width=98, height=62, area="0 0 152 96")
+FIXED_FIXED = draw_picture(BOTH_FIXED + CENTER_FORCE, width=98, height=62, area="0 0 152 96")
+FIXED_FREE_DISTRIBUTED = draw_picture(LEFT_FIXED + WHOLE_FORCE, width=98, height=62, area="0 0 152 96")
+SUPPORTED_SUPPORTED_DISTRIBUTED = draw_picture(BOTH_SUPPORTED + WHOLE_FORCE, width=98, height=62, area="0 0 152 96")
+FIXED_FIXED_DISTRIBUTED = draw_picture(BOTH_FIXED + WHOLE_FORCE, width=98, height=62, area="0 0 152 96")

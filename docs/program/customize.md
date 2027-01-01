@@ -32,6 +32,7 @@ python -m pytest
 | `test_plots.py` | グラフの線と点が、計算の結果と同じ所に描かれるか |
 | `test_materials.py` | 材料の値が、解説の表と同じか |
 | `test_advice.py` | 判定と直し方が正しいか。直し方の値で計算し直すと、目標を満たすか |
+| `test_trouble.py` | 計算できないときの理由が正しいか。すすめた組み合わせで、本当に計算できるか |
 | `test_formulas.py` | 画面の数式が、計算に使う式と合うか |
 | `test_english.py` | 画面の文が、全部英語に直せるか |
 | `test_app.py` | 操作画面の全部のセルが、エラーを出さずに動くか |
@@ -119,7 +120,7 @@ DIAMOND = f'<path d="M 40 75 L 90 40 L 140 75 L 90 110 Z" {SECTION}/>'
     tawami.diamond: section_drawing(DIAMOND, BOX),
 ```
 
-`tawami/screen/app.py` の `SECTIONS`：選ぶボタンと、欄に最初に入れておく寸法
+`tawami/screen/app.py` の `SECTIONS`：選ぶボタンと、欄に最初に入れておく寸法（足した順に並ぶので、最後の行に足します）
 
 ```python
         pictures.section_button(pictures.DIAMOND, translate("ひし形")): [tawami.diamond, {"w": 3, "h": 1.5}],

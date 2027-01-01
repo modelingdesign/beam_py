@@ -14,6 +14,7 @@ nav = [
   "README.md",
   { "操作画面を開く" = "https://modelingdesign.github.io/tawami/" },
   { "GitHub（開発元）" = "https://github.com/modelingdesign/tawami" },
+  "screen_guide.md",
   { "計算の考え方" = [
     "theory/1_overview.md",
     "theory/2_sections.md",

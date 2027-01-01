@@ -1,4 +1,4 @@
-/* 操作画面（app.py）の見た目。marimo の部品の、文字と大きさと色を直す */
+/* 操作画面（app.py）の見た目。marimo の部品の、文字と大きさと並べ方を直す */
 
 /* 文字：日本語が読みやすい書体にする */
 :root {
@@ -6,127 +6,175 @@
   --marimo-heading-font: "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", sans-serif;
 }
 
-/* 見出し：上下の余白を小さくして、入力と結果が1画面に入りやすくする */
-h1, h2, h3 {
-  margin: 0 0 4px !important;
+/* 見出しと段落：上下の余白を小さくして、入力と結果が1画面に入るようにする */
+h1, h3 {
+  margin: 0 !important;
   font-weight: bold !important;
+  line-height: 1.4 !important;
 }
 h1 {
-  font-size: min(1.6rem, 5.8vw) !important;    /* スマートフォンでは、画面の幅に合わせて小さくする（vw：画面の幅の 1/100） */
-}
-h2 {
-  font-size: 1.3rem !important;
+  font-size: min(1.45rem, 5.4vw) !important;    /* スマートフォンでは、画面の幅に合わせて小さくする（vw：画面の幅の 1/100） */
 }
 h3 {
-  font-size: 1.1rem !important;
-  word-break: keep-all;    /* 「一発破壊」のような言葉の途中では、折り返さない */
+  font-size: 1rem !important;
+  white-space: nowrap;
 }
 
-/* 題名の行：右の端に、もう一方の言語へのリンクを置く（入りきらなければ、次の行に送る） */
+/* 画面全体：marimo が空ける余白を小さくして、広く使う */
+#App > div {
+  padding: 8px 20px 40px !important;
+}
+#App > div:empty {
+  display: none;    /* 一番上の、何も入っていない余白 */
+}
+.output-area > .output {
+  margin: 4px 0 !important;    /* セルとセルの間 */
+}
+#App > div > div {
+  max-width: 1440px;
+  margin: 0 auto;
+}
+[data-cell-name]:empty {
+  display: none;    /* 何も出さないセルは、場所を取らないようにする */
+}
+
+/* 広い画面：左に入力、右に結果を並べる（[data-cell-name="○○"]：app.py のセルの名前） */
+@media (min-width: 1080px) {
+  div:has(> [data-cell-name="judgment"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr;    /* 題名、判定、安全率、直し方、残り（入力の方が長いときに、余った高さを受け持つ） */
+    column-gap: 20px;
+    align-items: start;
+  }
+  [data-cell-name] { grid-column: 1 / -1; }    /* ふだんは、左から右の端まで使う */
+  [data-cell-name="header"] { grid-row: 1; }
+  [data-cell-name="input_cards"] { grid-column: 1; grid-row: 2 / 6; }
+  [data-cell-name="judgment"] { grid-column: 2; grid-row: 2; }
+  [data-cell-name="answers"], [data-cell-name="no_answer"] { grid-column: 2; grid-row: 3; }
+  [data-cell-name="fixes"] { grid-column: 2; grid-row: 4; }
+}
+
+/* 題名の行：右の端に、解説や開発元へのリンクを置く（入りきらなければ、次の行に送る） */
 .title {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
+  align-items: baseline;
+  gap: 0 24px;
+  padding-right: 48px;    /* 右上の marimo のボタン（…）と重ならないように空ける */
+}
+.links span {
+  display: inline !important;    /* もう一方の言語へのリンクも、同じ行に続ける */
+  font-size: 0.875rem;
+}
+.links a {
+  margin-right: 14px;
+  white-space: nowrap;
+}
+.how-to-use .paragraph {
+  margin: 2px 0 6px !important;
+  font-size: 0.9375rem;
 }
 
-/* 見出しの後ろの小さい文字：1行に入らないときは、まとめて次の行に送る */
-h3 small {
-  display: inline-block;
-}
-
-/* 入力欄の4つのまとまり：広い画面では2列に、スマートフォンでは1列に並べる */
-.blocks {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 510px), 1fr));
-  gap: 20px 32px;
-}
-
-/* 計算に入っていないことの注意：目に入りやすいように、枠で囲む（判定の枠と見分けられるように、地の色は付けない） */
+/* 計算に入っていないことの注意：1行で出し、押すと全部が開く */
 .caution {
-  padding: 6px 16px;
+  margin-bottom: 8px;
+  padding: 3px 12px;
   border: 2px solid #e0a030;
   border-radius: 8px;
+  cursor: pointer;
 }
 .caution * {
-  font-size: 0.875rem;
-  line-height: 1.5;
+  margin: 0 !important;
+  font-size: 0.8125rem;
+  line-height: 1.6;
 }
-.caution ul, .caution .paragraph {
-  margin: 4px 0 !important;
+.caution summary, .caution summary * {
+  display: inline !important;
 }
-
-/* 1つを選ぶボタンの並び：入りきらないボタンは、次の行に送る */
-[role="tablist"] {
-  max-height: none !important;
-  flex-wrap: wrap;
-}
-[role="tab"] {
-  padding: 4px 8px !important;
+.caution ul {
+  padding: 4px 0 4px 20px;
 }
 
-/* 断面と支え方の絵のボタン */
-[role="tablist"]:has(svg.choice) {
-  gap: 4px;
-  padding: 0 !important;
-  background: none !important;
-}
-[role="tab"]:has(svg.choice) {
-  padding: 4px !important;
-  border: 2px solid #d9d9d9;
-  border-radius: 8px !important;
-  background: #ffffff !important;
-  color: #000000 !important;
-}
-.paragraph:has(> svg.choice) {
-  flex-direction: column;    /* 絵の下に、名前を置く */
-  align-items: center;
-}
-
-/* 選んだ絵：青い縁と、薄い青の地にする */
-[role="tab"][data-state="active"]:has(svg.choice) {
-  border-color: #1f5fa8;
-  background: #e8eef6 !important;
-}
-
-/* 断面の寸法の図と、欄：広い画面では横に並べ、スマートフォンでは縦に並べる */
-.drawn-inputs {
+/* 入力のまとまり：上から、材料、断面、支え方と力。一発破壊と疲労破壊は、横に並べる */
+.cards {
   display: grid;
-  grid-template-columns: 156px minmax(0, 1fr);
-  align-items: center;
-  gap: 4px 8px;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 9fr);
+  gap: 8px;
 }
-.drawn-inputs svg {
-  width: 156px;
+.card {
+  grid-column: 1 / -1;
+  padding: 4px 12px 6px;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+}
+.card:nth-last-child(-n+2) {
+  grid-column: auto;    /* 後ろの2つ（一発破壊と疲労破壊） */
+}
+.card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  min-height: 32px;
+}
+.card-body {
+  display: flex;    /* 左に断面の図、右に数字の欄を並べる */
+  align-items: center;
+  gap: 4px 20px;
+}
+.card-body > svg {
+  flex: none;
+  width: 116px;
   height: auto;
 }
+.card small {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: #555555;
+}
+.card .paragraph {
+  margin: 0 !important;
+}
 
-/* 数字を打つ欄：1行に「名前、欄、求めるのチェック」の3つを並べて、縦にそろえる */
-.inputs {
-  display: grid;
-  grid-template-columns: minmax(0, max-content) max-content max-content;    /* 狭い画面では、名前の列だけを縮めて、折り返す */
-  align-items: center;
-  gap: 4px 12px;
+/* 数字を打つ欄：上から「名前、欄と単位、求めるのチェック」の順に並べ、欄どうしは横に並べる */
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+.field {
+  min-width: 112px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.field .paragraph {
+  font-size: 0.875rem;
 }
 input[type="text"] {
-  width: 5rem !important;
+  width: 5rem !important;    /* 欄は marimo の部品の中にあり、外側の名前（.field など）では選べないので、画面の全部の欄に指定する */
+  height: 28px !important;
+  font-size: 1rem !important;
 }
 
-/* 「求める」を付けた値の答え：欄と見分けられるように、薄い青の地にする */
+/* 求めた答え：打つ欄と見分けられるように、薄い青の地にする */
 .answer {
   display: inline-block;
   min-width: 5rem;
-  padding: 0 8px;
+  padding: 2px 8px;
   border-radius: 4px;
   background: #e8eef6;
   color: #1f5fa8;
+  font-size: 1rem;
   font-weight: bold;
 }
 
 /* 判定の枠：薄い赤、黄、緑の地にする */
 .admonition {
   border-radius: 8px;
-  padding: 12px 20px !important;
+  padding: 8px 16px !important;
 }
 .admonition.danger {
   background: #fdecea;
@@ -137,38 +185,126 @@ input[type="text"] {
 .admonition.success {
   background: #e8f5e9;
 }
-
-/* スマートフォンでは、判定の枠を小さくして、入力欄が隠れにくいようにする。Web ページの右下に付く marimo の札は、判定の文に重なるので、出さない（PC の幅では出る） */
-@media (max-width: 600px) {
-  [data-testid="watermark"] {
-    display: none;
-  }
-  .drawn-inputs {
-    grid-template-columns: 1fr;
-  }
-  .title {
-    padding-right: 44px;    /* 右上の marimo のボタン（…）と重ならないように空ける */
-  }
-  .admonition {
-    padding: 8px 12px !important;
-    font-size: 0.85rem;
-    line-height: 1.5;
-  }
+.admonition .paragraph {
+  margin: 2px 0 !important;
+  font-size: 0.9375rem;
+  line-height: 1.6;
 }
 
-/* 判定と、入力の間違いの知らせ：入力欄を直している間に、画面の下に隠れないように、下の端に貼り付ける */
-[data-cell-name="judgment"] {
-  position: sticky;
-  bottom: -20px;
-  z-index: 40;    /* 手前に出す順番。marimo は、使っている入力欄のセルを 30 にするので、それより大きくする */
+/* 安全率の棒：赤（1 未満）、黄（目標に届かない）、緑（目標以上）に塗り、今の安全率の所に印を付ける（--one と --now は、app.py の show_gauge で決める） */
+.gauge {
+  margin: 8px 0;
+}
+.gauge-text {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.gauge-text b {
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+.gauge.danger b { color: #b3261e; }
+.gauge.warning b { color: #8a5a00; }
+.gauge.success b { color: #1b6b30; }
+.gauge .paragraph {
+  margin: 0 !important;
+  font-size: 0.875rem;
+}
+.gauge-bar {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(to right, #e57373 0 var(--one), #f2c25b var(--one) 50%, #81c784 50%);
+}
+.gauge-bar i {
+  position: absolute;
+  left: var(--now);
+  top: -3px;
+  width: 6px;
+  height: 18px;
+  margin-left: -3px;
+  border: 1px solid #ffffff;
+  border-radius: 3px;
+  background: #222222;
+}
+.gauge-marks {
+  position: relative;
+  height: 16px;
+  font-size: 0.75rem;
+  color: #555555;
+}
+.gauge-marks span {
+  position: absolute;
+  left: var(--one);
+  transform: translateX(-50%);
+}
+.gauge-marks span:last-child {
+  left: 50%;
+}
+[data-cell-name="answers"] .paragraph {
+  margin: 2px 0 !important;
+}
+[data-cell-name="answers"] ul {
+  margin: 0 !important;
+  padding-left: 20px;
 }
 
-/* 直し方の表：「20.5 [mm] 以上」のような値を、途中で折り返さない */
+/* 表：行の高さを小さくし、「20.5 [mm] 以上」のような値を、途中で折り返さない */
+:is([data-cell-name="fixes"], [data-cell-name="no_answer"]) :is(td, th) {
+  padding: 3px 8px !important;
+  font-size: 0.875rem;
+}
 td strong {
   white-space: nowrap;
 }
 
-/* 計算の式と答えの枠：入力欄と見分けられるように、灰色の地にする */
+/* 1つを選ぶボタンの並び：入りきらないボタンは、次の行に送る */
+[role="tablist"] {
+  max-height: none !important;
+  flex-wrap: wrap;
+}
+[role="tab"] {
+  padding: 4px 10px !important;
+}
+
+/* 断面と支え方の絵のボタン */
+[role="tablist"]:has(svg.choice) {
+  gap: 3px;
+  padding: 0 !important;
+  background: none !important;
+}
+[role="tab"]:has(svg.choice) {
+  min-width: 49px;
+  padding: 3px 2px 1px !important;
+  border: 1.5px solid #d9d9d9;
+  border-radius: 6px !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+.paragraph:has(> svg.choice) {
+  flex-direction: column;    /* 絵の下に、名前を置く */
+  align-items: center;
+  gap: 0 !important;
+  font-size: 0.6875rem !important;
+  line-height: 1.35 !important;
+}
+.paragraph:has(> svg.choice) small {
+  font-size: 0.6875rem !important;
+}
+
+/* 選んだ絵：青い縁と、薄い青の地にする */
+[role="tab"][data-state="active"]:has(svg.choice) {
+  border-color: #1f5fa8;
+  background: #e8eef6 !important;
+}
+
+/* 計算の式：4つのまとまりに分けて、広い画面では2列に並べる */
+.formula-blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 510px), 1fr));
+  gap: 12px 24px;
+}
 .calculation {
   padding: 6px 12px 10px;
   border-radius: 8px;
@@ -186,13 +322,48 @@ td strong {
   margin: 3px 0;    /* 長い数式が次の行に続いても、上下の行がくっつかないようにする */
 }
 
-/* 横に並べた選択肢（グラフの「変える所」）：入りきらない選択肢は、次の行に送る */
+/* 横に並べた選択肢：入りきらない選択肢は、次の行に送る */
 [role="radiogroup"].grid-flow-col {
   display: flex;
   flex-wrap: wrap;
 }
 .mo-label:has(.grid-flow-col) label {
   white-space: nowrap;
+}
+
+/* 狭い画面（スマートフォン） */
+@media (max-width: 1079px) {
+  /* 判定：入力欄を直している間に、画面の下に隠れないように、下の端に貼り付ける */
+  [data-cell-name="judgment"] {
+    position: sticky;
+    bottom: -20px;
+    z-index: 40;    /* 手前に出す順番。marimo は、使っている入力欄のセルを 30 にするので、それより大きくする */
+  }
+}
+@media (max-width: 600px) {
+  #App > div {
+    padding: 8px 12px 40px !important;
+  }
+  .card {
+    grid-column: 1 / -1 !important;
+  }
+  .card-body {
+    flex-wrap: wrap;
+  }
+  [role="tab"] svg.choice[width="98"] {
+    width: 86px;    /* 支え方の絵：3つずつ並ぶように、少し小さくする */
+    height: 55px;
+  }
+  .admonition {
+    padding: 8px 12px !important;
+  }
+  .admonition .paragraph {
+    font-size: 0.85rem;
+  }
+  /* Web ページの右下に付く marimo の札は、判定の文に重なるので、出さない（PC の幅では出る） */
+  [data-testid="watermark"] {
+    display: none;
+  }
 }
 
 /* 右端に出る、見出しの一覧（短い横線の並び）を隠す */

@@ -14,7 +14,7 @@ import marimo
 
 __generated_with = "0.26.1"
 app = marimo.App(
-    width="medium",
+    width="full",
     app_title="tawami｜梁の強度計算（曲げ応力、たわみ、安全率、疲労）1DCAE、Python",
     css_file="app.css",
 )
@@ -25,7 +25,7 @@ with app.setup:    # ここで読み込んだものと、ここで決めた値�
     import tawami                                    # 断面、支え方、疲労の関数
     from tawami import plots                         # グラフ
     from tawami.materials import MATERIALS           # 材料の代表値
-    from tawami.screen import advice, english, formulas, pictures    # 判定と直し方、英語の対訳表、数式、絵
+    from tawami.screen import advice, english, formulas, pictures, trouble    # 判定と直し方、英語の対訳表、数式、絵、計算できないときの案内
     from tawami.variables import VARIABLE_INFO, unknown1, unknown2, unknown3    # 変数の単位と意味、知りたい値に書く変数
 
     # 英語の画面かどうか：アドレスの後ろに「?lang=en」と付いていれば True（テストのように、画面を開かずに読み込んだときは、日本語にする）
@@ -55,12 +55,12 @@ with app.setup:    # ここで読み込んだものと、ここで決めた値�
     }
     # 支え方を選ぶボタン：{絵と名前: 支え方の関数}
     SUPPORTS = {
-        pictures.FIXED_FREE + translate("片持ち梁<small>片方を固定、先端に力</small>"): tawami.fixed_free,
-        pictures.SUPPORTED_SUPPORTED + translate("両端単純支持梁<small>載せるだけ、中央に力</small>"): tawami.supported_supported,
-        pictures.FIXED_FIXED + translate("両端固定梁<small>両端を固定、中央に力</small>"): tawami.fixed_fixed,
-        pictures.FIXED_FREE_DISTRIBUTED + translate("片持ち梁<small>片方を固定、全体に力</small>"): tawami.fixed_free_distributed,
-        pictures.SUPPORTED_SUPPORTED_DISTRIBUTED + translate("両端単純支持梁<small>載せるだけ、全体に力</small>"): tawami.supported_supported_distributed,
-        pictures.FIXED_FIXED_DISTRIBUTED + translate("両端固定梁<small>両端を固定、全体に力</small>"): tawami.fixed_fixed_distributed,
+        pictures.FIXED_FREE + translate("片持ち梁<small>先端に力</small>"): tawami.fixed_free,
+        pictures.SUPPORTED_SUPPORTED + translate("両端単純支持梁<small>中央に力</small>"): tawami.supported_supported,
+        pictures.FIXED_FIXED + translate("両端固定梁<small>中央に力</small>"): tawami.fixed_fixed,
+        pictures.FIXED_FREE_DISTRIBUTED + translate("片持ち梁<small>全体に力</small>"): tawami.fixed_free_distributed,
+        pictures.SUPPORTED_SUPPORTED_DISTRIBUTED + translate("両端単純支持梁<small>全体に力</small>"): tawami.supported_supported_distributed,
+        pictures.FIXED_FIXED_DISTRIBUTED + translate("両端固定梁<small>全体に力</small>"): tawami.fixed_fixed_distributed,
     }
     # 回数は、けたが多くて打ち間違えやすいので、画面では [万回] で書く（英語では、[million cycles]：100万回）
     COUNT_UNIT = 1000000 if IN_ENGLISH else 10000
@@ -106,28 +106,38 @@ def screen_number(variable_name, table):
     if table is None:
         return "？"
     number = table.loc[variable_name, "値"]
+    if variable_name in ["S", "S_f"]:
+        return advice.factor_text(number)
     if variable_name == "N":
-        number = number/COUNT_UNIT                                                      # [回] を、画面の単位に直す
+        number = number/COUNT_UNIT                         # [回] を、画面の単位に直す
     return formulas.number_text(number)
 
 
 @app.function
-def show_inputs(variable_names, inputs, checks, table):
-    """欄を、1行に1つずつ「名前、欄、求めるのチェック」の順に並べる（チェックを付けた値は、欄の代わりに、計算した答えを出す）"""
-    cells = []
+def show_field(field_name, field, unit, check=""):
+    """欄を1つ、上から「名前、欄と単位、求めるのチェック」の順に並べた HTML にする（並べ方は、app.css の .field に書いてある）"""
+    return f'<div class="field"><div>{marimo.md(field_name).text}</div><div>{field} {unit}</div><div>{check}</div></div>'
+
+
+@app.function
+def show_fields(variable_names, inputs, checks, table):
+    """欄を、横に並べる（「求める」のチェックを付けた値は、欄の代わりに、計算した答えを出す）"""
+    fields = []
     for variable_name in variable_names:
-        meaning = VARIABLE_INFO[variable_name][1]
-        name_text = f"{translate(meaning)} ${formulas.symbol_text(variable_name)}$ {screen_unit(variable_name)}"    # 例：断面の幅 w [mm]（$ で囲んだ記号は、数式と同じ書体になる）
-        field, check = inputs[variable_name], ""
-        if variable_name in ["S", "S_f"]:                                               # 安全率の欄は、目標を書く所。安全率は、いつも計算して、目標と比べる
-            name_text = f"{translate(meaning)} ${variable_name}$ {translate('の目標')}"
-            check = translate("以上")
-        if variable_name in advice.UNKNOWN_ORDER:
-            check = checks[variable_name]
-            if check.value:
-                field = f'<span class="answer">{screen_number(variable_name, table)}</span>'
-        cells.append(f"<div>{marimo.md(name_text).text}</div><div>{field}</div><div>{check}</div>")
-    return marimo.Html(f'<div class="inputs">{"".join(cells)}</div>')                    # 並べ方は、app.css の .inputs に書いてある
+        field_name = f"{translate(VARIABLE_INFO[variable_name][1])} ${formulas.symbol_text(variable_name)}$"    # 例：断面の幅 w（$ で囲んだ記号は、数式と同じ書体になる）
+        field, check = inputs[variable_name], checks.get(variable_name, "")                # get：「求める」の無い変数（材料の値など）では、空の文字にする
+        if check != "" and check.value:
+            field = f'<span class="answer">{screen_number(variable_name, table)}</span>'
+        fields.append(show_field(field_name, field, screen_unit(variable_name), check))
+    return f'<div class="fields">{"".join(fields)}</div>'
+
+
+@app.function
+def show_safety_factor(variable_name, inputs, table):
+    """安全率の答えと、目標の欄を、並べて出す（安全率は、いつも求める）"""
+    always_checked = marimo.ui.checkbox(value=True, label=translate("求める"), disabled=True)    # 外せないチェック
+    answer = show_field(f"{translate('安全率')} ${variable_name}$", f'<span class="answer">{screen_number(variable_name, table)}</span>', "", always_checked)
+    return answer + show_field(translate("安全率の目標"), inputs[variable_name], translate("以上"))
 
 
 @app.function
@@ -137,9 +147,21 @@ def read_number(text, meaning):
         number = float(unicodedata.normalize("NFKC", text))    # 全角の「０．７」も読めるように、半角の「0.7」に直してから、数値にする
     except ValueError:
         raise ValueError(f"「{meaning}」には、数字だけを書いてください（例：0.7）。") from None
-    if not 0 < number < float("inf"):                          # float("inf")：無限大（けたの多すぎる数字を打つと、こうなる）
+    if not number > 0:
         raise ValueError(f"「{meaning}」には、0 より大きい数字を書いてください。")
+    if not 1e-6 < number < 1e9:                                # 計算できる桁数を超えないように、けたの打ち間違いを止める
+        raise ValueError(f"「{meaning}」の数字が、{'小さすぎます' if number < 1 else '大きすぎます'}。けたを見直してください。")
     return number
+
+
+@app.function
+def check_unknown_count(unknown_names):
+    """「求める」の数が、1つか2つでなければ、直し方を書いて止める（unknown_names：「求める」を付けた変数名のリスト）"""
+    if len(unknown_names) == 0:
+        raise ValueError("「求める」が、1つも付いていません。知りたい値に付けてください。ふつうは「押す力」か「押した所のたわみ」に付けます（片方を決めると、もう片方が決まるため）。")
+    if len(unknown_names) > 2:
+        names_text = "、".join(f"「{VARIABLE_INFO[variable_name][1]}」" for variable_name in unknown_names)
+        raise ValueError(f"「求める」は、2つまでです。いま、{names_text}に付いています。どれかを外してください。")
 
 
 @app.function
@@ -157,46 +179,49 @@ def show_formulas(formula_list, table, targets):
 
 
 @app.function
-def safety_factor_text(variable_name, table, targets):
-    """安全率を1つ、目標に届いているかの印を付けた文字にする（例：S = 2.07 ○（目標 2 以上））"""
+def show_card(title, choice, fields, picture="", note=""):
+    """入力のまとまりを1つ、枠に入れて並べる（title：見出し、choice：選ぶ欄、fields：数字の欄、picture：選んだ形の図、note：注意）"""
+    note_html = show_text(f"<small>{note}</small>").text if note else ""
+    return f'<div class="card"><div class="card-title">{show_text(title).text}{choice}</div><div class="card-body">{picture}<div>{fields}{note_html}</div></div></div>'
+
+
+@app.function
+def show_gauge(variable_name, table, targets):
+    """安全率を、色の付いた棒の上の印で示す（赤：1 未満で、壊れる。黄：目標に届かない。緑：目標以上）"""
     safety_factor, target = table.loc[variable_name, "値"], targets[variable_name]
-    mark = "○" if safety_factor >= target else "×"
-    shown_number = advice.round_safely(safety_factor, "以下")          # 1.996 が「2」と出て、目標に届いたように見えないように、切り捨てる
-    return translate(f"${variable_name}$ = **{shown_number:g}** {mark}（目標 {target:g} 以上）")
+    if safety_factor < 1:
+        color = "danger"
+    elif safety_factor < target:
+        color = "warning"
+    else:
+        color = "success"
+    one_position = min(50/target, 50)                                        # 1 の所の、棒の左端からの位置 [%]（目標は、いつも真ん中の 50 [%] に来る）
+    now_position = min(50*safety_factor/target, 100)                         # 今の安全率の位置 [%]（目標の2倍を超えたら、右の端で止める）
+    factor_name = show_text(f"{VARIABLE_INFO[variable_name][1]} ${variable_name}$").text
+    return f'''<div class="gauge {color}" style="--one: {one_position}%; --now: {now_position}%">
+        <div class="gauge-text">{factor_name}<b>{screen_number(variable_name, table)}</b></div><div class="gauge-bar"><i></i></div>
+        <div class="gauge-marks"><span>1</span><span>{translate(f"目標 {target:g}")}</span></div></div>'''
 
 
 @app.cell
-def _():
-    # 題名と、もう一方の言語の画面へのリンク（英語の画面では、対訳表で「日本語」へのリンクに替わる）
-    title, language_link = show_text("# tawami　梁の強度チェック"), show_text("[English](?lang=en)")
-    how_to_use = show_text("""
-    梁（はり）の曲げ応力、たわみ、安全率、疲労を計算します。分かっている値には、数字を入れてください。知りたい値には、「求める」にチェックを付けてください。
-
-    - **チェックが1つ**：その値と、2つの安全率を計算して、壊れるかどうかを判定します。
-    - **チェックが2つ**：安全率が、ちょうど目標になるように、2つの値を求めます（例：断面の高さと、押す力）。
-
-    くわしいことは、次の所に書いてあります。
-
-    - **[解説](https://modelingdesign.github.io/tawami/docs/)**：使い方、計算の考え方、材料の値の出典
-    - **設計例**：[板バネ式ボタン](https://modelingdesign.github.io/tawami/docs/examples/button.html)、[棚板](https://modelingdesign.github.io/tawami/docs/examples/shelf.html)（この画面を使って、寸法を決める手順）
-    - **[GitHub](https://github.com/modelingdesign/tawami)**：プログラムと、開発元への連絡先
-    """)
-    # 計算に入っていないこと：見落とさないように、一番上に出す
+def header():
+    # 題名と、解説や開発元へのリンク
+    title = show_text("# tawami　梁の強度チェック")
+    links = show_text("[使い方](https://modelingdesign.github.io/tawami/docs/screen_guide.html) [解説](https://modelingdesign.github.io/tawami/docs/) [設計例：ボタン](https://modelingdesign.github.io/tawami/docs/examples/button.html) [設計例：棚板](https://modelingdesign.github.io/tawami/docs/examples/shelf.html) [GitHub](https://github.com/modelingdesign/tawami)")
+    language_link = show_text("[English](?lang=en)")                   # もう一方の言語の画面へのリンク（英語の画面では、対訳表で「日本語」へのリンクに替わる）
+    how_to_use = show_text("材料と形を選び、分かっている数字を入れます。知りたい値には「求める」を付けます。**寸法に付けると、安全率の目標を満たす寸法**が出ます。最初に入っているのは、練習用の数字です。")
+    # 計算に入っていないこと：見落とさないように、一番上に1行で出し、押すと全部が開くようにする
+    caution_title = translate("**「壊れません」と出ても、大きなたわみ、短い梁、角や傷、温度や薬品などは、計算に入っていません。最後は、試作品で確かめてください。**")
     caution = show_text("""
-    **「壊れません」と出ても、次のことは計算に入っていないので、別に確かめてください。**
-
     - **大きなたわみ**：たわみが長さの1/10（両端固定梁では、断面の高さの半分）より大きいと、計算と実物の差が大きくなります。
     - **短い梁**：長さが断面の高さの10倍より短いと、計算と実物の差が大きくなります。
     - **弱くなる原因**：角や傷、寸法のばらつき、温度、薬品、力をかけたままにすること。どれも、計算より早く壊れる原因になります。
     - **くり返す回数**：1万回から100万回くらいの範囲を外れると、計算の誤差が大きくなります。
 
-    計算結果は目安です。最後は、試作品で確かめてください。人のけがや事故につながる部品は、この計算だけで決めないでください。
+    計算結果は目安です。人のけがや事故につながる部品は、この計算だけで決めないでください。
     """)
-    # 並べ方は、app.css の .title、.blocks、.caution に書いてある（.text：画面に出せる形の文章から、HTML の文字だけを取り出す）
-    marimo.vstack([
-        marimo.Html(f'<div class="title">{title.text}{language_link.text}</div>'),
-        marimo.Html(f'<div class="blocks"><div>{how_to_use.text}</div><div class="caution">{caution.text}</div></div>'),
-    ])
+    marimo.Html(f'''<div class="title">{title.text}<div class="links">{links.text}{language_link.text}</div></div><div class="how-to-use">{how_to_use.text}</div>
+        <details class="caution"><summary>{marimo.md(caution_title).text} <u>{translate("くわしく")}</u></summary>{caution.text}</details>''')
     return
 
 
@@ -214,18 +239,17 @@ def _():
 
 @app.cell
 def _(tell_change):
-    # 選ぶボタンと、入力欄と、「求める」のチェックを作る（画面に並べるのは、下のセル）
-    section_tabs = marimo.ui.tabs({button: "" for button in SECTIONS})                 # 1. 断面の形
-    size_inputs = {button: make_inputs(SECTIONS[button][1], tell_change) for button in SECTIONS}    # 断面ごとの、寸法の欄：{ボタン: {変数名: 欄}}
-    support_tabs = marimo.ui.tabs({button: "" for button in SUPPORTS})                 # 2. 支え方
-    load_inputs = make_inputs(LOADS, tell_change)                                      #    長さ、たわみ、力、回数の欄
-    use_choice = marimo.ui.radio(                                                      # 4. 力のかけ方。選ぶと、one_way か two_way が .value に入る
-        options={translate("片側だけに力をかける（片振り）"): "one_way", translate("反対側にも、同じだけ力をかける（両振り。往復で1回と数える）"): "two_way"},
-        value=translate("片側だけに力をかける（片振り）"),
-    )
+    # 選ぶ欄と、数字の欄と、「求める」のチェックを作る（画面に並べるのは、下のセル）
     material_options = {translate(material_name): MATERIALS[material_name] for material_name in MATERIALS}
     material_choice = marimo.ui.dropdown(options=material_options, value=translate("ABS樹脂"), allow_select_none=False)    # 材料。選ぶと、その材料の値の辞書が .value に入る
-    checks = {variable_name: marimo.ui.checkbox(value=(variable_name == "F"), label=translate("求める"), on_change=tell_change) for variable_name in advice.UNKNOWN_ORDER}    # 最初は、押す力だけにチェックを付ける
+    section_tabs = marimo.ui.tabs({button: "" for button in SECTIONS})                 # 1. 断面の形を選ぶ絵のボタン（ボタンの中身は空にする。選んだボタンが .value に入る）
+    size_inputs = {section: make_inputs(first_sizes, tell_change) for section, first_sizes in SECTIONS.values()}    # 断面ごとの、寸法の欄：{断面の関数: {変数名: 欄}}
+    support_tabs = marimo.ui.tabs({button: "" for button in SUPPORTS})                 # 2. 支え方を選ぶ絵のボタン
+    load_inputs = make_inputs(LOADS, tell_change)                                      #    長さ、たわみ、力、回数の欄
+    use_choice = marimo.ui.radio(                                                      # 4. 力のかけ方。選ぶと、one_way か two_way が .value に入る
+        options={translate("押して離す（片振り）"): "one_way", translate("反対側にも押す（両振り）"): "two_way"}, value=translate("押して離す（片振り）"), inline=True,
+    )
+    checks = {variable_name: marimo.ui.checkbox(value=(variable_name == "F"), label=translate("求める"), on_change=tell_change) for variable_name in advice.UNKNOWN_ORDER}    # 最初は、押す力だけに付けておく
     return checks, load_inputs, material_choice, section_tabs, size_inputs, support_tabs, use_choice
 
 
@@ -241,85 +265,91 @@ def _(material_choice, tell_change, use_choice):
 @app.cell
 def calculation(change_count, checks, load_inputs, material_inputs, section_tabs, size_inputs, support_tabs, use_choice):
     change_count()                                                                     # 欄の数字や「求める」が変わるたびに、このセルがもう一度動くように、ここで使っておく
-    # 欄の値を集めて、計算する。読めない値や、答えの無い組み合わせがあれば、problem に直し方の文を入れて、下のセルに渡す
+    # 欄の値を集めて、計算する。読めない値があれば、problem に直し方の文を入れる。答えの無い組み合わせなら、stuck_design に欄の数値を入れる（どちらも、下のセルで画面に出す）
     section, first_sizes = SECTIONS[section_tabs.value]
     unknown_names = checked_names(checks, section_tabs.value)                          # 知りたい値の変数名（例：["F", "h"]）
-    problem, design, targets, table = "", None, None, None
+    problem, stuck_design, design, targets, table = "", None, None, None, None
     try:
-        if len(unknown_names) not in [1, 2]:
-            raise ValueError(f"「求める」のチェックは、1つか2つにしてください（いまは{len(unknown_names)}個です）。")
-        numbers = {}                                                                   # {変数名: 数値}
-        for _variable_name, _input in {**size_inputs[section_tabs.value], **load_inputs, **material_inputs}.items():    # 「**」：3つの辞書を、1つにまとめる
+        check_unknown_count(unknown_names)
+        numbers = {**first_sizes, **LOADS}                                             # {変数名: 数値}。「求める」を付けた値には、最初の値を入れておく（計算できないときに、理由を調べるために使う）
+        for _variable_name, _input in {**size_inputs[section], **load_inputs, **material_inputs}.items():    # 「**」：3つの辞書を、1つにまとめる
             if _variable_name not in unknown_names:
                 numbers[_variable_name] = read_number(_input.value, VARIABLE_INFO[_variable_name][1])    # .value：欄に打たれた文字
-        if "N" in numbers:
-            numbers["N"] = COUNT_UNIT*numbers["N"]                                     # 画面の単位を、[回] に直す
+        numbers["N"] = COUNT_UNIT*numbers["N"]                                         # 画面の単位を、[回] に直す
         targets = {"S": numbers["S"], "S_f": numbers["S_f"]}
-        advice.check_sizes(section, numbers)
-        design = {"section": section, "size_names": list(first_sizes), "support": SUPPORTS[support_tabs.value], "fatigue": FATIGUES[use_choice.value], **numbers}    # 辞書の形の説明は、advice.py の最初にある
-        design, table = advice.solve_design(design, unknown_names, targets["S"], targets["S_f"])
-    except ValueError as error:                                                        # 上の raise や、呼んだ関数が出した、直し方の文
+        advice.check_sizes(section, {_variable_name: _number for _variable_name, _number in numbers.items() if _variable_name not in unknown_names})
+        stuck_design = {"section": section, "size_names": list(first_sizes), "support": SUPPORTS[support_tabs.value], "fatigue": FATIGUES[use_choice.value], **numbers}    # 辞書の形の説明は、advice.py の最初にある
+        design, table = advice.solve_design(stuck_design, unknown_names, targets["S"], targets["S_f"])
+        stuck_design = None                                                            # 計算できたので、空に戻す
+    except ValueError as error:                                                        # 上の関数が出した、直し方の文
         problem = f"{error}"
-    return design, problem, table, targets, unknown_names
+    return design, problem, stuck_design, table, targets, unknown_names
 
 
 @app.cell
-def _(checks, load_inputs, material_choice, material_inputs, section_tabs, size_inputs, support_tabs, table, targets, use_choice):
-    # 入力欄と、その数字を使う計算を、並べる（並べ方は、app.css の .blocks に書いてある）
-    inputs = {**size_inputs[section_tabs.value], **load_inputs, **material_inputs}    # {変数名: 欄}
+def input_cards(checks, load_inputs, material_choice, material_inputs, section_tabs, size_inputs, support_tabs, table, use_choice):
+    # 入力欄を、材料と、プログラムの4つの関数と同じ4つのまとまりに分けて、並べる（並べ方は、app.css の .cards に書いてある）
     _section, _first_sizes = SECTIONS[section_tabs.value]
     _support = SUPPORTS[support_tabs.value]
-    support_formulas = formulas.SUPPORT_FORMULAS[_support]
-    load_name = "delta" if checks["delta"].value else "F"                              # たわみを求めるときは、たわみの式を、それ以外のときは、力の式を出す
-    section_block = marimo.vstack([
-        show_text("### 1　断面 <small>から、梁の曲がりにくさを計算する</small>"), section_tabs,
-        marimo.Html(f'<div class="drawn-inputs"><div>{pictures.DRAWINGS[_section]}</div><div>{show_inputs(_first_sizes, inputs, checks, table)}</div></div>'),    # 左に寸法の図、右に欄
-        show_text(f"<small>{formulas.SECTION_NOTES.get(_section, '')}</small>"),       # get：注意の無い形では、空の文字にする
-        show_formulas(formulas.SECTION_FORMULAS[_section], table, targets),
-    ])
-    support_block = marimo.vstack([
-        show_text("### 2　支え方と力 <small>から、梁を曲げようとする力を計算する</small>"), support_tabs,
-        show_inputs(["E", "l", "delta", "F"], inputs, checks, table),
-        show_text(f"<small>{formulas.SUPPORT_NOTES.get(_support, '')}</small>"),
-        show_text("<small>大きくたわむ（大変形）と、計算と実物がずれます。たわみの目安は長さの1/10まで、両端固定梁では断面の高さの半分までです（超えると、応力が計算より大きくなる）。</small>"),
-        show_formulas([[load_name, support_formulas[load_name]], ["M", support_formulas["M"]]], table, targets),
-    ])
-    strength_block = marimo.vstack([
-        show_text("### 3　一発破壊 <small>1回だけ力をかけて、壊れないかを計算する</small>"),
-        show_inputs(["sigma_B", "S"], inputs, checks, table),
-        show_text("<small>目標は、割れないことだけでなく、曲がったまま戻らなくなることも防げる大きさにします。</small>"),
-        show_formulas(formulas.STRENGTH_FORMULAS, table, targets),
-    ])
-    fatigue_block = marimo.vstack([
-        show_text("### 4　疲労破壊 <small>くり返し力をかけて、壊れないかを計算する</small>"), use_choice,
-        show_inputs(["N", "a", "b", "S_f"], inputs, checks, table),
-        show_text("<small>a と b は、くり返しの試験から求めた線（S-N曲線）の、高さと傾きです。材料と、力のかけ方で変わります。</small>"),
-        show_formulas(formulas.FATIGUE_FORMULAS[FATIGUES[use_choice.value]], table, targets),
-    ])
-    marimo.vstack([
-        marimo.hstack([show_text("### 材料"), material_choice], justify="start", align="center"),
-        show_text(f"<small>選ぶと、弾性率、引張強さ、S-N曲線の係数、安全率の目標に、目安の値が入ります。使う銘柄の値が分かるときは、直してください。{material_choice.value['note']}</small>"),
-        marimo.Html(f'<div class="blocks"><div>{section_block}</div><div>{support_block}</div><div>{strength_block}</div><div>{fatigue_block}</div></div>'),
-    ])
+    inputs = {**size_inputs[_section], **load_inputs, **material_inputs}               # {変数名: 欄}
+    count_notes = {"one_way": "", "two_way": "回数は、往復で1回と数えます。"}         # {力のかけ方: 回数の数え方の注意}
+    cards = [
+        show_card("### 材料", material_choice, show_fields(["E", "sigma_B", "a", "b"], inputs, checks, table), note=f"目安の値です。使う銘柄の値が分かるときは、直してください。{material_choice.value['note']}"),
+        show_card("### 1　断面", section_tabs, show_fields(_first_sizes, inputs, checks, table), pictures.DRAWINGS[_section], formulas.SECTION_NOTES.get(_section, "")),    # get：注意の無い形では、空の文字にする
+        show_card("### 2　支え方と力", support_tabs, show_fields(["l", "delta", "F"], inputs, checks, table), note=formulas.SUPPORT_NOTES.get(_support, "")),
+        show_card("### 3　一発破壊", "", f'<div class="fields">{show_safety_factor("S", inputs, table)}</div>'),
+        show_card("### 4　疲労破壊", use_choice, f'<div class="fields">{show_fields(["N"], inputs, checks, table)}{show_safety_factor("S_f", inputs, table)}</div>', note=count_notes[use_choice.value]),
+    ]
+    marimo.Html(f'<div class="cards">{"".join(cards)}</div>')
     return
 
 
 @app.cell
-def judgment(design, problem, table, targets, unknown_names):
-    # 判定。入力に間違いがあれば、直し方の文を出して、ここで止める（このセルに名前を付けているのは、画面の下に隠れないように、app.css で位置を決めるため）
-    marimo.stop(problem != "", marimo.callout(show_text(f"## 入力を確かめてください\n{problem}"), kind="warn"))
+def judgment(design, problem, stuck_design, table, targets):
+    # 判定。計算できなければ、そのことを出して、ここで止める（セルの名前は、app.css で、画面の中の位置を決めるために付けている）
+    marimo.stop(stuck_design is not None, marimo.callout(show_text("# △ 計算できません\n理由と、計算できる組み合わせを調べて、下に出します（数秒かかることがあります）。"), kind="warn"))
+    marimo.stop(problem != "", marimo.callout(show_text(f"# △ 入力を直してください\n{problem}"), kind="warn"))
     color, heading, explanation = advice.judge(design, table, targets["S"], targets["S_f"])
-    answers = []
-    for _variable_name in unknown_names:                                               # 知りたい値の答え
-        answers.append(f"{translate(VARIABLE_INFO[_variable_name][1])} ${formulas.symbol_text(_variable_name)}$ = **{screen_number(_variable_name, table)}** {screen_unit(_variable_name)}")
-    for _variable_name in ["S", "S_f"]:                                                # 2つの安全率と、目標に届いているかの印
-        answers.append(safety_factor_text(_variable_name, table, targets))
-    marimo.callout(marimo.md(f"# {translate(heading)}\n{translate(explanation)}<br>{translate('、').join(answers)}"), kind=color)
+    marimo.callout(marimo.md(f"# {translate(heading)}\n{translate(explanation)}"), kind=color)
     return (color,)
 
 
 @app.cell
-def _(color, design, table, targets, unknown_names):
+def no_answer(stuck_design, targets, unknown_names):
+    # 計算できないとき：理由と、「求める」を1つ付け替えれば計算できる組み合わせを出す
+    marimo.stop(stuck_design is None)
+    reason = trouble.explain_trouble(stuck_design, unknown_names, targets["S"], targets["S_f"])
+    alternative_lines = ["### こうすると、計算できます", "", "| 「求める」の付け替え | 答え |", "| :-- | :-- |"]
+    for _removed_name, _added_name, _table in trouble.find_alternatives(stuck_design, unknown_names, targets["S"], targets["S_f"]):    # 表を、1行ずつ書く
+        _answer_texts = []                                             # 付け替えた後に「求める」が付いている値の、答え
+        for _variable_name in [_added_name, *unknown_names]:
+            if _variable_name != _removed_name:
+                _answer_texts.append(translate(f"{VARIABLE_INFO[_variable_name][1]} {trouble.value_text(_variable_name, _table.loc[_variable_name, '値'])}"))
+        alternative_lines.append(f"| {VARIABLE_INFO[_removed_name][1]} → {VARIABLE_INFO[_added_name][1]} | {translate('、').join(_answer_texts)} |")
+    marimo.vstack([show_text(f"**理由**：{reason}"), show_text("\n".join(alternative_lines))])
+    return
+
+
+@app.cell
+def answers(design, problem, table, targets, unknown_names):
+    # 安全率の棒と、求めた値と、注意
+    marimo.stop(problem != "")
+    answer_texts = []
+    for _variable_name in unknown_names:
+        answer_texts.append(f"{translate(VARIABLE_INFO[_variable_name][1])} ${formulas.symbol_text(_variable_name)}$ = **{screen_number(_variable_name, table)}** {screen_unit(_variable_name)}")
+    answer_parts = [marimo.Html(show_gauge("S", table, targets) + show_gauge("S_f", table, targets)), marimo.md(translate("求めた値：") + translate("、").join(answer_texts))]
+    cautions = advice.find_cautions(design, table)
+    if cautions != []:
+        caution_lines = ["**⚠ 計算と実物の差が、大きくなります**", ""]
+        for _caution in cautions:
+            caution_lines.append(f"- {_caution}")
+        answer_parts.append(show_text("\n".join(caution_lines)))
+    marimo.vstack(answer_parts, gap=0.25)
+    return
+
+
+@app.cell
+def fixes(color, design, table, targets, unknown_names):
     # 直し方：値を1つだけ変えて、安全率の目標を満たす限界の値を、表にする（計算に時間がかかるので、判定を出した後に求める）
     limits = advice.find_limits(design, table, targets["S"], targets["S_f"])
     solved_name = unknown_names[0]                                     # ほかの値に合わせて決まる値の変数名（例：F）
@@ -330,59 +360,81 @@ def _(color, design, table, targets, unknown_names):
     advice_lines = [f"| 変える所 | 目標を満たす値 | そのときの{VARIABLE_INFO[solved_name][1]} |", "| :-- | :-- | :-- |"]
     for _variable_name, _limit, _direction, _limit_table in limits:    # 表を、1行ずつ書く
         advice_lines.append(f"| {VARIABLE_INFO[_variable_name][1]} | **{screen_number(_variable_name, _limit_table)} {screen_unit(_variable_name)} {_direction}** | {screen_number(solved_name, _limit_table)} {screen_unit(solved_name)} |")
+    if limits == []:
+        advice_lines = ["1つだけを変えても、目標は満たせません。2つ以上を変えるか、材料を替えてください。"]
     advice_table = "\n".join(advice_lines)                             # 行と行の間に改行を入れて、1つの文字にまとめる
-    marimo.vstack([show_text(f"{advice_title}\n\n{advice_table}"), show_text(formulas.REASONS.get(solved_name, ""))])    # get：理由の文が無いときは、空の文字にする
+    show_text(f"{advice_title}\n\n{advice_table}")
     return (limits,)
 
 
 @app.cell
-def _():
-    # グラフを選ぶボタン：{ボタンの文字: グラフの名前}（ボタンの中身は空にして、選んだグラフは、下のセルで作る）
-    graph_buttons = {translate(graph_name): graph_name for graph_name in ["梁の図と、かかる力", "寸法を変えたときの安全率", "修正グッドマン線図", "S-N曲線", "計算した値"]}
-    graph_tabs = marimo.ui.tabs({button: "" for button in graph_buttons})
-    graph_tabs
-    return graph_buttons, graph_tabs
+def detail_choice():
+    # くわしく見る所を選ぶボタン（ボタンの中身は空にして、選んだ内容は、下のセルで作る）
+    detail_guides = {                                                  # {内容の名前: 見方の説明}
+        "なし": "",                                                    # 最初は、何も出さない（画面を短くして、計算も速くするため）
+        "寸法を変えると": "寸法を1つだけ変えると、安全率がどう変わるかを見ます。**灰色の縦の線が、今の寸法**です。",
+        "くり返しに耐えるか": "**橙の丸（この梁）が、薄い青の範囲の中**にあれば、決めた回数までくり返しても、壊れません。",
+        "何回で壊れるか": "青い線は、その回数で壊れる境目です。**橙の丸（この梁）が、青い線より下**にあれば、決めた回数までくり返しても、壊れません。",
+        "力のかかり方": "梁のどこに、大きな力がかかるかを見ます。**橙の点の所が、一番強く曲げられる所**です。",
+        "計算の式": "上の欄の数字から、安全率がどう計算されるかを、1 から 4 の順に並べたものです。",
+        "計算した値": "計算の途中の値も含めた、全部の値です。",
+    }
+    detail_buttons = {translate(detail_name): detail_name for detail_name in detail_guides}    # {ボタンの文字: 内容の名前}
+    detail_tabs = marimo.ui.tabs({button: "" for button in detail_buttons})
+    marimo.hstack([show_text("### くわしく見る（選ぶと、下に出ます）"), detail_tabs], justify="start", align="center", wrap=True)
+    return detail_buttons, detail_guides, detail_tabs
 
 
 @app.cell
-def _(checks, section_tabs):
-    # 「寸法を変えたときの安全率」のグラフで、変える所を選ぶボタン（断面の寸法、長さ、たわみ、力。ほかの値に合わせて決まる値は除く）
+def _(section_tabs):
+    # 「寸法を変えると」のグラフで、変える所を選ぶボタン（長さ、断面の寸法、たわみ、力）
     dimension_options = {}                                             # {ボタンの文字: 変数名}
     for _variable_name in ["l", *SECTIONS[section_tabs.value][1], "delta", "F"]:    # 「*」：辞書の変数名を、1つずつ並べる
-        if _variable_name not in checked_names(checks, section_tabs.value)[:1]:     # [:1]：最初の1つだけを取り出す
-            dimension_options[translate(VARIABLE_INFO[_variable_name][1])] = _variable_name
+        dimension_options[translate(VARIABLE_INFO[_variable_name][1])] = _variable_name
     dimension_choice = marimo.ui.radio(options=dimension_options, value=list(dimension_options)[0], inline=True, label=translate("変える所："))
     return (dimension_choice,)
 
 
 @app.cell
-def _(design, dimension_choice, graph_buttons, graph_tabs, limits, table, targets):
-    # 選んだグラフだけを作る
-    graph_name = graph_buttons[graph_tabs.value]
-    if graph_name == "梁の図と、かかる力":
+def detail(design, detail_buttons, detail_guides, detail_tabs, dimension_choice, limits, table, targets):
+    # 選んだ内容だけを作る
+    detail_name, changed_name = detail_buttons[detail_tabs.value], dimension_choice.value
+    marimo.stop(detail_name == "なし")
+    marimo.stop(                                                       # 変える所に、ほかの値に合わせて決まる値（例：F）を選んだとき
+        detail_name == "寸法を変えると" and design[changed_name] == unknown1,
+        marimo.vstack([dimension_choice, show_text(f"「{VARIABLE_INFO[changed_name][1]}」は、ほかの欄の数字に合わせて決まるので、変えられません。ほかの所を選んでください。")]),
+    )
+    graph = None
+    if detail_name == "力のかかり方":
         graph = plots.plot_beam_forces(table, design["support"])
-    elif graph_name == "寸法を変えたときの安全率":
-        dimension_tables = advice.calculate_dimension_range(design, dimension_choice.value, limits)
-        graph = plots.plot_safety_factors(dimension_tables, dimension_choice.value, targets["S"], targets["S_f"])
-        graph = plots.mark_current_dimension(graph, table.loc[dimension_choice.value, "値"])
-    elif graph_name == "修正グッドマン線図":
+    elif detail_name == "寸法を変えると":
+        dimension_tables = advice.calculate_dimension_range(design, changed_name, limits)
+        graph = plots.plot_safety_factors(dimension_tables, changed_name, targets["S"], targets["S_f"])
+        graph = plots.mark_current_dimension(graph, table.loc[changed_name, "値"])
+    elif detail_name == "くり返しに耐えるか":
         graph = plots.plot_goodman(table)
-    elif graph_name == "S-N曲線":
+    elif detail_name == "何回で壊れるか":
         graph = plots.plot_sn_curve(table)
-    else:
-        graph = None                                                   # 「計算した値」には、グラフが無い
 
     # 画面に出す
-    if graph is None:
-        graph_parts = [show_text(table.to_html())]                     # 結果の表
+    if detail_name == "計算の式":
+        load_name = "delta" if design["delta"] == unknown1 else "F"    # たわみを求めるときは、たわみの式を、それ以外のときは、力の式を出す
+        support_formulas = formulas.SUPPORT_FORMULAS[design["support"]]
+        detail_parts = [marimo.Html(f'''<div class="formula-blocks">
+            <div>{show_text("### 1　断面").text}{show_formulas(formulas.SECTION_FORMULAS[design["section"]], table, targets)}</div>
+            <div>{show_text("### 2　支え方と力").text}{show_formulas([[load_name, support_formulas[load_name]], ["M", support_formulas["M"]]], table, targets)}</div>
+            <div>{show_text("### 3　一発破壊").text}{show_formulas(formulas.STRENGTH_FORMULAS, table, targets)}</div>
+            <div>{show_text("### 4　疲労破壊").text}{show_formulas(formulas.FATIGUE_FORMULAS[design["fatigue"]], table, targets)}</div></div>''')]
+    elif detail_name == "計算した値":
+        detail_parts = [show_text(table.to_html())]                    # 結果の表
     else:                                                              # 題名は、狭い画面でも切れないように、グラフから出して、文章として書く
         if IN_ENGLISH:
             graph = english.graph_to_english(graph)
-        graph_parts = [marimo.md(f"**{graph.layout.title.text}**<br>{graph.layout.title.subtitle.text}"), graph]
+        detail_parts = [marimo.md(f"**{graph.layout.title.text}**<br>{graph.layout.title.subtitle.text}"), graph]
         graph.update_layout(title_text="", title_subtitle_text="", margin_t=30, font_size=14, dragmode=False)    # dragmode=False：指でなぞったときに、拡大せずに画面を送る
-    if graph_name == "寸法を変えたときの安全率":
-        graph_parts = [dimension_choice, *graph_parts]                 # グラフの上に、変える所を選ぶボタンを置く
-    marimo.vstack(graph_parts)
+    if detail_name == "寸法を変えると":
+        detail_parts = [dimension_choice, *detail_parts]               # グラフの上に、変える所を選ぶボタンを置く
+    marimo.vstack([show_text(detail_guides[detail_name]), *detail_parts])
     return
 
 

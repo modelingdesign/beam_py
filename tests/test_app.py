@@ -40,6 +40,16 @@ def test_checked_names():
     assert app.checked_names(checks, circle_button) == ["F"]                                         # 円形には、高さ h が無い
 
 
+def test_unknown_count():
+    """「求める」が1つも無いときと、3つ以上のときに、直し方を書いて止まるか"""
+    app.check_unknown_count(["F"])
+    app.check_unknown_count(["F", "h"])
+    with pytest.raises(ValueError, match="1つも付いていません"):
+        app.check_unknown_count([])
+    with pytest.raises(ValueError, match="「押す力」、「断面の高さ」、「梁の長さ」に付いています"):    # どれに付いているかも、書いてあるか
+        app.check_unknown_count(["F", "h", "l"])
+
+
 def test_read_number():
     """欄に打った文字を、数値に直せるか（全角の数字も読めるか）"""
     assert app.read_number("0.7", "断面の高さ") == 0.7
@@ -49,6 +59,6 @@ def test_read_number():
 
 def test_wrong_number():
     """数字でないものや、0 以下の数字が打たれたら、どの欄を直せばよいかを書いて止まるか"""
-    for text in ["", "abc", "0.7mm", "0", "-1"]:
+    for text in ["", "abc", "0.7mm", "0", "-1", "1e-9", "1e30", "nan"]:
         with pytest.raises(ValueError, match="断面の高さ"):  # この中で、「断面の高さ」という言葉の入った ValueError が起きれば、テストは成功になる
             app.read_number(text, "断面の高さ")

@@ -21,21 +21,21 @@
 
 計算は、全部、開いた端末の中で行います。入れた数字が、外へ送られることはありません。
 
-材料は名前で、断面と支え方は絵で選びます。分かっている値には数字を入れ、知りたい値には「求める」のチェックを付けると、計算の式と答え、壊れるかどうか、壊れないようにする直し方が出ます。値を変えると、結果とグラフもすぐに変わります。
+材料は名前で、断面と支え方は絵で選びます。分かっている値には数字を入れ、知りたい値には「求める」のチェックを付けると、壊れるかどうか、2つの安全率、壊れないようにする直し方が出ます。値を変えると、結果もすぐに変わります。計算の式とグラフは、画面の下の「くわしく見る」で選ぶと出ます。
 
 - **安全率を知りたいとき**：断面の寸法、長さ、たわみに数字を入れ、「押す力」だけにチェックを付けます（最初の状態）。力が決まっているときは、「押す力」の代わりに「たわみ」にチェックを付けます。
 - **断面の高さや、梁の長さを知りたいとき**：「断面の高さ」か「梁の長さ」にも、チェックを付けます。安全率の目標を満たす値が求まります。
 
-画面を使って寸法を決める手順は、設計例の [板バネ式ボタン](https://modelingdesign.github.io/tawami/docs/examples/button.html#2-操作画面で寸法を決める) と、[棚板](https://modelingdesign.github.io/tawami/docs/examples/shelf.html#2-操作画面で板厚を決める) で、順に説明しています。
+結果の見方と、困ったときの直し方は、[操作画面の使い方](https://modelingdesign.github.io/tawami/docs/screen_guide.html) にあります。画面を使って寸法を決める手順は、設計例の [板バネ式ボタン](https://modelingdesign.github.io/tawami/docs/examples/button.html#2-操作画面で寸法を決める) と、[棚板](https://modelingdesign.github.io/tawami/docs/examples/shelf.html#2-操作画面で板厚を決める) で、順に説明しています。
 
-<img src="https://raw.githubusercontent.com/modelingdesign/tawami/main/docs/figures/app_screen.png" width="720" alt="tawami の操作画面。一番上に、使い方と、計算に入っていないことの注意がある。断面、支え方と力、一発破壊、疲労破壊のそれぞれに、入力欄と「求める」のチェック、計算の式と答えがあり、その下に「壊れます」という判定と、直し方が出ている">
+<img src="https://raw.githubusercontent.com/modelingdesign/tawami/main/docs/figures/app_screen.png" width="800" alt="tawami の操作画面。左に、材料、断面、支え方と力、一発破壊、疲労破壊の入力欄が並び、右に、「壊れます」という判定、2つの安全率、直し方が出ている">
 
 ### 同じ画面を、自分の PC で開く
 
 [Python](https://www.python.org/)（3.11以上）を入れてから、次のように打つと、必要なライブラリも一緒に入ります（Mac では、`pip` の代わりに `pip3` と打ちます）。
 
 ```
-pip install https://github.com/modelingdesign/tawami/archive/refs/heads/main.zip
+pip install tawami
 ```
 
 次のように打つと、上と同じ画面がブラウザで開きます。終わるときは、打った所で Ctrl + C を押し、`(y/N)` と聞かれたら、y と Enter を押します。
@@ -44,7 +44,7 @@ pip install https://github.com/modelingdesign/tawami/archive/refs/heads/main.zip
 tawami
 ```
 
-`tawami` が見つからないと表示されるときは、代わりに `python -m tawami`（Mac では `python3 -m tawami`）と打ってください。
+`tawami` が見つからないと表示されるときは、代わりに `python -m tawami`（Mac では `python3 -m tawami`）と打ってください。新しい版に替えるときは、`pip install --upgrade tawami` と打ちます。
 
 ### プログラムを書いて使う
 
@@ -110,17 +110,14 @@ S-N曲線の係数 `a`、`b` は、材料や試験条件で変わり、片振り
 
 上から順に、1つずつ進めます。どの段階でも、`python -m pytest` が全部合格することを確かめます。
 
-### 1〜5（完了）
+### 1〜6（完了）
 
 1. ファイルを分ける
 2. グラフを足す（Plotly）
 3. 名前を `tawami` にそろえる
 4. 操作画面を作る（marimo）。日本語と英語を切り替えられる
 5. Web で公開する（GitHub Pages）。操作画面と解説が、main に取り込むたびに、自動で新しくなる
-
-### 6. ライブラリとして公開する（PyPI）
-
-公開の準備はできています。PyPI に登録すると、`pip install tawami` だけで入れられるようになります。登録と公開の手順は、解説の [PyPI への公開](https://modelingdesign.github.io/tawami/docs/program/release.html) にあります。版の番号は `0.1.0` から始めます。
+6. ライブラリとして公開する（[PyPI](https://pypi.org/project/tawami/)）。新しい版を公開する手順は、解説の [PyPI への公開](https://modelingdesign.github.io/tawami/docs/program/release.html) にある
 
 ## フォルダ構成
 
@@ -142,6 +139,7 @@ tawami/                 リポジトリ
 │     ├─ app.py         画面の並べ方（この画面を開く）
 │     ├─ formulas.py    画面に出す数式と、その説明
 │     ├─ advice.py      答えの求め方、判定（壊れるかどうか）、直し方
+│     ├─ trouble.py     計算できないときの、理由と、計算できる組み合わせ
 │     ├─ english.py     画面に出す文の、日本語と英語の対訳表
 │     ├─ pictures.py    断面と支え方を選ぶボタンの絵
 │     ├─ app.css        画面の見た目（文字の大きさ、色、並べ方）
@@ -155,6 +153,7 @@ tawami/                 リポジトリ
 ├─ zensical.toml        解説を Web ページに直す道具の設定
 ├─ tests/               計算結果が変わっていないか、英語の書き忘れが無いか、Web ページが動くかなどの確認
 └─ docs/                解説（README.md が目次）
+   ├─ screen_guide.md   操作画面の使い方
    ├─ theory/           計算の考え方（1_overview.md から、番号の順に読む）
    ├─ examples/         設計例（板バネ式ボタン、棚板）
    ├─ program/          プログラムの解説
@@ -182,4 +181,4 @@ solve_beam(
 # h = 0.3777 [mm], F = 0.09177 [N], S = 3.886
 ```
 
-There are 13 section shapes, 3 kinds of supports with point or distributed loads, and one-way or two-way fatigue loading. Install it with the `pip install` command above (Python 3.11 or later). Then type `tawami` to open the calculator in your browser, and choose "English" at the top. The results are estimates: always confirm them with a prototype.
+There are 13 section shapes, 3 kinds of supports with point or distributed loads, and one-way or two-way fatigue loading. Install it with `pip install tawami` (Python 3.11 or later). Then type `tawami` to open the calculator in your browser, and choose "English" at the top. The results are estimates: always confirm them with a prototype.

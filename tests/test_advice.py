@@ -86,6 +86,20 @@ def test_impossible_unknowns():
         advice.solve_design({**EXAMPLE, "h": 1e300}, ["F"], target_S=2, target_S_f=1.5)
 
 
+def test_cautions():
+    """計算と実物の差が大きくなる条件に当てはまるときだけ、注意が出るか"""
+    def caution_count(changes):
+        """計算例の値を changes のように変えて計算し、注意の数を返す"""
+        design = {**EXAMPLE, **changes}
+        return len(advice.find_cautions(design, advice.calculate_design(design, S=unknown2, S_f=unknown3)))
+    assert caution_count({"delta": 1.4}) == 0                                                       # たわみは、長さ 15 [mm] の1/10まで
+    assert caution_count({"delta": 1.6}) == 1
+    assert caution_count({"delta": 0.3, "support": tawami.fixed_fixed}) == 0                        # 両端固定梁では、高さ 0.7 [mm] の半分まで
+    assert caution_count({"delta": 0.4, "support": tawami.fixed_fixed}) == 1
+    assert caution_count({"delta": 0.5, "l": 6}) == 1                                               # 長さは、高さの10倍（7 [mm]）以上
+    assert caution_count({"delta": 1, "N": 1e7}) == 1                                               # 回数は、1万回から100万回
+
+
 def test_all_limits_meet_targets():
     """断面、支え方、力のかけ方、知りたい値を変えても、直し方の値で計算すれば、2つの安全率が目標以上になるか"""
     sections = [
@@ -115,11 +129,27 @@ def test_all_limits_meet_targets():
                 assert table.loc["S", "値"] < 1.05*target_S or table.loc["S_f", "値"] < 1.05*1.5    # どちらかの目標に、ほぼちょうどか（余分に厳しくしていないか）
 
 
+def test_limits_of_solved_design():
+    """高さを求めた後は、欄に入れた値が、ちょうど限界になる。その値が、計算の端数のせいで、1つ隣の数字にならないか"""
+    for section, sizes in [[tawami.rectangle, {"w": 3.4, "h": 0.9}], [tawami.t_shape, {"w": 6, "h": 2, "t_f": 0.8, "t_w": 0.8}]]:
+        design = {**EXAMPLE, "section": section, "size_names": list(sizes), **sizes, "delta": 0.7}
+        solved_design, table = advice.solve_design(design, ["F", "h"], target_S=2, target_S_f=1.5)
+        limits = {variable_name: limit for variable_name, limit, direction, limit_table in advice.find_limits(solved_design, table, target_S=2, target_S_f=1.5)}
+        assert limits["l"] == 15 and limits["delta"] == 0.7
+        assert 0.99*table.loc["h", "値"] < limits["h"] < table.loc["h", "値"]                       # 求めた高さは、目標を下回らないように、小さい方に丸める
+
+
 def test_round_safely():
     """「以上」は切り上げ、「以下」は切り捨てて、有効数字3桁になるか"""
     assert advice.round_safely(20.42, "以上") == 20.5
     assert advice.round_safely(0.3777, "以下") == 0.377
     assert advice.round_safely(12345, "以上") == 12400
+
+
+def test_factor_text():
+    """画面に出す安全率が、切り捨てになるか。もともと3桁の数字は、そのまま出るか"""
+    assert advice.factor_text(1.996) == "1.99"
+    assert advice.factor_text(2.07) == "2.07" and advice.factor_text(2) == "2"
 
 
 def test_check_sizes():
