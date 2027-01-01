@@ -57,10 +57,10 @@ EXPLANATIONS = {
     "delta": "F の力をかけたときに、たわむ量（I は 1 の値）",
     "M": "梁を曲げようとする力の大きさ",
     "sigma": "断面の上と下の端に働く力の強さ（M は 2、Z は 1 の値）",
-    "S": "引張強さが、応力の何倍か。1 未満なら、1回で壊れる",
+    "S": "1 未満なら、1回で壊れる",
     "sigma_w": "反対側にも力をかけるとき、N 回で壊れる応力",
     "sigma_N": "上の値を、選んだ力のかけ方に合わせて直したもの",
-    "S_f": "N 回で壊れる応力が、曲げ応力の何倍か。1 未満なら、N 回までに壊れる",
+    "S_f": "1 未満なら、N 回までに壊れる",
 }
 
 # 直し方の理由：1 から 3 の式をまとめた、曲げ応力の式（{求める変数: 説明}）
@@ -83,9 +83,9 @@ def unit_text(variable_name):
     return unit.replace("^3", "³").replace("^4", "⁴").replace("*", "·").replace("[-]", "")
 
 
-def number_text(number, digits):
-    """有効数字 digits 桁の文字にする（1830000 が 1.83e+06 とならないように、桁を省かずに書く）"""
-    rounded_number = float(f"{number:.{digits}g}")
+def number_text(number):
+    """有効数字4桁の文字にする（1830000 が 1.83e+06 とならないように、桁を省かずに書く）"""
+    rounded_number = float(f"{number:.4g}")
     return f"{rounded_number:.10g}"
 
 
@@ -100,8 +100,8 @@ def formula_text(variable_name, right_side, table):
 
     with_numbers = right_side.replace("*", r"\times")                                  # 数値の式：計算した表の値を入れる
     for other_name in table.index:
-        with_numbers = with_numbers.replace(f"<{other_name}>", number_text(table.loc[other_name, "値"], digits=4))
-    answer = number_text(table.loc[variable_name, "値"], digits=4)
+        with_numbers = with_numbers.replace(f"<{other_name}>", number_text(table.loc[other_name, "値"]))
+    answer = number_text(table.loc[variable_name, "値"])
     if with_numbers != answer:                                                         # 「= 10.76 = 10.76」のように、同じ数が並ぶときは省く
         formula = f"{formula} = {with_numbers}"
     return f"${formula} = {answer}$ {unit_text(variable_name)}"
