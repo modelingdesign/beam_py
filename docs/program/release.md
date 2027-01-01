@@ -6,7 +6,7 @@ PyPI（パイピーアイ）は、Python のライブラリの配布所です。
 
 1. [PyPI](https://pypi.org/account/register/) で、アカウントを作ります。メールアドレスの確認と、2段階認証（スマートフォンの認証アプリなどを使う、2つ目の確認）の設定も、済ませてください。
 2. ログインした状態で、[公開元を登録する画面](https://pypi.org/manage/account/publishing/)を開きます。
-3. 「Add a new pending publisher」の「GitHub」に、次のとおりに入れて、「Add」を押します。
+3. 「Add a new pending publisher」の「GitHub」に、次の5つを入れて、「Add」を押します（画面の言葉は、変わっていることがあります）。
 
 表：公開元の登録に入れる文字
 
@@ -18,7 +18,7 @@ PyPI（パイピーアイ）は、Python のライブラリの配布所です。
 | Workflow name | `pypi.yml` |
 | Environment name | `pypi` |
 
-これは、「GitHub のこのリポジトリの、この手順から送られてきたものだけを、tawami として受け取る」という登録です（Trusted Publishing といいます）。パスワードの代わりになる文字（トークン）を GitHub に預けなくてよいので、漏れる心配がありません。
+これは、「GitHub のこのリポジトリの、この手順から送られてきたものだけを、tawami として受け取る」という登録です（Trusted Publishing といいます）。パスワードの代わりになる文字（トークン）を GitHub に預けなくてよいので、漏れる心配がありません。表の最後の `pypi` は、GitHub の側で公開に使う「環境」の名前で、最初に公開したときに自動で作られます。
 
 登録しただけでは、`tawami` という名前は、まだ予約されません。ほかの人が先に使うと、使えなくなってしまうので、続けて2節の公開まで進めてください。
 

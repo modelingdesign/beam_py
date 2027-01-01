@@ -176,7 +176,8 @@ README.md の「今後の予定」を進めるときの方針。「案」と書�
 - **6章の参考資料32から34**：クラウドの環境からは、ページを開けなかった。書いた内容は、検索結果に出た文面で確かめた。
 - **解説の図**：`docs/figures/` の `sn_curve.png`、`goodman_check.png`、`goodman.png`、`beam_types.png`、`beam_forces.png`、`beam_forces_distributed.png`、`t_section.png`、`shelf_model.png`、`program_flow.png`、`newton_method.png` は matplotlib で描いた。描いたプログラムは、リポジトリに入れていない。`section_shapes.png` は、画面の図（`pictures.py` の `DRAWINGS`）を並べて写したもの。`app_screen.png`、`button_first_result.png`、`shelf_inputs.png` は、操作画面を写したもの。画面を大きく変えたら、撮り直す。
 - **同時の計算**：操作画面を2つ開くと、計算が同時に動く。`sympy.nsolve` は、同時に動くと、計算の桁数の設定が混ざって終わらなくなることがあった。そのため、`tawami/solver.py` で順番待ちをさせている。
-- **起動した直後の読み込み**：`marimo run` を始めてから1秒もたたないうちに、画面が2つ以上同時に開くと、marimo と画面の両方が sympy を読み込もうとしてぶつかり、1つにエラーが出ることがある（開き直せば直る）。marimo を始める前に `import tawami` を済ませておくと、起きなかった。`tawami/__main__.py` が、同じ Python の中で marimo を動かしているのは、この順番にするため。
+- **起動した直後の読み込み**：`marimo run` を始めてから1秒もたたないうちに、画面が2つ以上同時に開くと、marimo と画面の両方が sympy を読み込もうとしてぶつかり、1つにエラーが出ることがある（開き直せば直る）。marimo を始める前に `import tawami` を済ませておくと起きなかったが、この方法は使わない（次の項目）。
+- **`tawami` と打ったときの marimo の動かし方**：`tawami/__main__.py` は、marimo を別のプログラムとして動かす。同じ Python の中で動かすと、plotly が marimo より先に読み込まれて、marimo のグラフの描き方が使われず、外のサイト（`cdn.plot.ly`）につながらないとグラフが空白になる。直したときは、外のサイトを止めた状態で、グラフが出るかを確かめる。
 - **数字の欄**：`marimo.ui.number` は、全角の「．」を読み飛ばす（「０．７」が 7 になる）。そのため、`marimo.ui.text` で受け取り、`app.py` の `read_number` で数値に直している。
 - **知りたい値の組み合わせ**：「求める」を2つ選んだとき、`tawami/screen/advice.py` の `UNKNOWN_ORDER` で後ろにある方を安全率の目標に合わせて決め、前にある方は、それに合わせて後から決まる。たわみが決まっているときの「幅と力」のように、もともと1つに決まらない組み合わせは、計算が解けずに止まり、画面に直し方の文が出る。
 - **画面の描き直し**：数字を変えるたびに、入力欄と計算の枠を並べるセルが動いて、画面を描き直す。打っている途中でも、カーソルと打った文字が残ることは、ブラウザで確かめた。入力に間違いがあるときに、このセルまで止めると、入力欄が消えて直せなくなる。
