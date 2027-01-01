@@ -8,6 +8,7 @@ pandas.options.display.float_format = "{:.4g}".format      # 表の数値を、�
 pandas.options.display.unicode.east_asian_width = True     # 日本語があっても、表の列をそろえる
 
 SOLVING_LOCK = threading.Lock()                            # 順番待ちの鍵。鍵を取った計算が終わるまで、ほかの計算は待つ
+START_POWERS = [0, 1, -1]                                  # 答えを探し始める値が「10 の何乗」か（1、10、0.1 の順に試す）
 
 
 def solve_equations(equations):
@@ -19,12 +20,13 @@ def solve_equations(equations):
         zero_equations.append(sympy.log(equation.lhs/equation.rhs))   # 左辺と右辺が同じなら、log(1) = 0 になる
     if len(symbols) != len(equations):                           # 式と同じ数だけしか、変数は求められない
         raise ValueError(f"式が {len(equations)} 本で、求める変数が {len(symbols)} 個です。同じ数になるように、unknown の数を見直してください")
-    start_powers = [0]*len(symbols)                              # 探し始める値。全部 10 の 0 乗（＝ 1）から始める
-    try:
-        with SOLVING_LOCK:                                       # 1つずつ解く（操作画面を2つ開いて、nsolve が同時に動くと、計算の桁数の設定が混ざって、終わらなくなることがある）
-            return sympy.nsolve(zero_equations, list(symbols), start_powers, dict=True)[0]   # dict=True：答えを辞書で受け取る
-    except Exception:                                            # 答えが見つからなければ止める（from None：元の英語のエラーは出さない）
-        raise ValueError("答えが見つかりません。0 や実現できない数値が無いか、知りたい値の選び方がそれでよいかを見直してください") from None
+    for start_power in START_POWERS:                             # 探し始める値を変えながら、答えが見つかるまで試す
+        try:
+            with SOLVING_LOCK:                                   # 1つずつ解く（操作画面を2つ開いて、nsolve が同時に動くと、計算の桁数の設定が混ざって、終わらなくなることがある）
+                return sympy.nsolve(zero_equations, list(symbols), [start_power]*len(symbols), dict=True)[0]   # dict=True：答えを辞書で受け取る
+        except Exception:                                        # 見つからなければ、次の値から探し直す
+            continue
+    raise ValueError("答えが見つかりません。0 や実現できない数値が無いか、知りたい値の選び方がそれでよいかを見直してください")
 
 
 def calculate_beam(*parts):                                      # *parts：rectangle(…) などを、いくつ渡しても、まとめて parts に入る

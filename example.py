@@ -4,8 +4,11 @@
 unknown は、1つの関数に1つまで。全部の数は、関数の数より1つ少なくする（断面と梁だけなら1つ、応力も書くなら2つ、疲労も書くなら3つ）。
 変数は省略せずに全部書く。要らない関数は、その行を書かない（疲労を書くときは、応力も書く）。
 
-断面：rectangle（長方形）、hollow_rectangle（中空長方形）、circle（円形）、hollow_circle（中空円形）
+断面：rectangle（長方形）、hollow_rectangle（中空長方形）、circle（円形）、hollow_circle（中空円形）、
+　　　ellipse（楕円形）、triangle（三角形）、trapezoid（台形）、
+　　　t_shape（T字形）、inverted_u_shape（逆U字形）、inverted_l_shape（逆L字形）、i_shape（I字形）、h_shape（H字形）、c_shape（コの字形）
 梁　：fixed_free（片持ち梁）、fixed_fixed（両端固定梁）、supported_supported（両端単純支持梁）
+　　　全体に力をかけるときは、後ろに _distributed を付ける（例：fixed_free_distributed）
 応力：bending_stress（曲げ応力と、一発破壊に対する安全率）
 疲労：fatigue_one_way（片振り。押しボタンのように、片側だけに力をかけて離す場合）、
 　　　fatigue_two_way（両振り。左右に倒すレバーのように、反対側にも同じ力をかける場合）

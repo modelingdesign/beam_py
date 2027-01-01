@@ -39,16 +39,28 @@ with app.setup:    # ここで読み込んだものと、ここで決めた値�
 
     # 断面を選ぶボタン：{絵と名前: [断面の関数, {寸法の変数名: 欄に最初に入れておく値}]}（長方形の値と、下の LOADS の値は、解説の8.3節の例）
     SECTIONS = {
-        pictures.RECTANGLE + translate("長方形"): [tawami.rectangle, {"w": 3.4, "h": 0.9}],
-        translate(pictures.HOLLOW_RECTANGLE) + translate("中空長方形"): [tawami.hollow_rectangle, {"w": 5, "h": 2, "w_in": 3, "h_in": 1}],
-        pictures.CIRCLE + translate("円形"): [tawami.circle, {"d": 1.5}],
-        translate(pictures.HOLLOW_CIRCLE) + translate("中空円形"): [tawami.hollow_circle, {"d": 2, "d_in": 1}],
+        pictures.section_button(pictures.RECTANGLE, translate("長方形")): [tawami.rectangle, {"w": 3.4, "h": 0.9}],
+        pictures.section_button(pictures.HOLLOW_RECTANGLE, translate("中空長方形")): [tawami.hollow_rectangle, {"w": 5, "h": 2, "w_in": 3, "h_in": 1}],
+        pictures.section_button(pictures.CIRCLE, translate("円形")): [tawami.circle, {"d": 1.5}],
+        pictures.section_button(pictures.HOLLOW_CIRCLE, translate("中空円形")): [tawami.hollow_circle, {"d": 2, "d_in": 1}],
+        pictures.section_button(pictures.ELLIPSE, translate("楕円形")): [tawami.ellipse, {"w": 3, "h": 1.5}],
+        pictures.section_button(pictures.TRIANGLE, translate("三角形")): [tawami.triangle, {"w": 3, "h": 1.5}],
+        pictures.section_button(pictures.TRAPEZOID, translate("台形")): [tawami.trapezoid, {"w": 3, "w_narrow": 2, "h": 1.5}],
+        pictures.section_button(pictures.T_SHAPE, translate("T字形")): [tawami.t_shape, {"w": 6, "h": 2, "t_f": 0.8, "t_w": 0.8}],
+        pictures.section_button(pictures.INVERTED_U_SHAPE, translate("逆U字形")): [tawami.inverted_u_shape, {"w": 6, "h": 2, "t_f": 0.8, "t_w": 0.8}],
+        pictures.section_button(pictures.INVERTED_L_SHAPE, translate("逆L字形")): [tawami.inverted_l_shape, {"w": 6, "h": 2, "t_f": 0.8, "t_w": 0.8}],
+        pictures.section_button(pictures.I_SHAPE, translate("I字形")): [tawami.i_shape, {"w": 4, "h": 3, "t_f": 0.8, "t_w": 0.8}],
+        pictures.section_button(pictures.H_SHAPE, translate("H字形")): [tawami.h_shape, {"w": 4, "h": 3, "t_f": 0.8, "t_w": 0.8}],
+        pictures.section_button(pictures.C_SHAPE, translate("コの字形")): [tawami.c_shape, {"w": 4, "h": 3, "t_f": 0.8, "t_w": 0.8}],
     }
     # 支え方を選ぶボタン：{絵と名前: 支え方の関数}
     SUPPORTS = {
-        pictures.FIXED_FREE + translate("片持ち梁<small>片方だけを固定</small>"): tawami.fixed_free,
-        pictures.SUPPORTED_SUPPORTED + translate("両端単純支持梁<small>両端を載せるだけ</small>"): tawami.supported_supported,
-        pictures.FIXED_FIXED + translate("両端固定梁<small>両端を固定</small>"): tawami.fixed_fixed,
+        pictures.FIXED_FREE + translate("片持ち梁<small>片方を固定、先端に力</small>"): tawami.fixed_free,
+        pictures.SUPPORTED_SUPPORTED + translate("両端単純支持梁<small>載せるだけ、中央に力</small>"): tawami.supported_supported,
+        pictures.FIXED_FIXED + translate("両端固定梁<small>両端を固定、中央に力</small>"): tawami.fixed_fixed,
+        pictures.FIXED_FREE_DISTRIBUTED + translate("片持ち梁<small>片方を固定、全体に力</small>"): tawami.fixed_free_distributed,
+        pictures.SUPPORTED_SUPPORTED_DISTRIBUTED + translate("両端単純支持梁<small>載せるだけ、全体に力</small>"): tawami.supported_supported_distributed,
+        pictures.FIXED_FIXED_DISTRIBUTED + translate("両端固定梁<small>両端を固定、全体に力</small>"): tawami.fixed_fixed_distributed,
     }
     # 回数は、けたが多くて打ち間違えやすいので、画面では [万回] で書く（英語では、[million cycles]：100万回）
     COUNT_UNIT = 1000000 if IN_ENGLISH else 10000
@@ -76,7 +88,7 @@ def make_inputs(first_values):
 @app.function
 def checked_names(checks, section_button):
     """「求める」にチェックが付いた変数名を、advice.UNKNOWN_ORDER の順に並べて返す（選んでいない断面の寸法は、含めない）"""
-    hidden_names = {"w", "h", "w_in", "h_in", "d", "d_in"} - set(SECTIONS[section_button][1])    # 選んだ断面に無い寸法（-：集まりから、同じものを除く）
+    hidden_names = {"w", "h", "w_in", "h_in", "d", "d_in", "w_narrow", "t_f", "t_w"} - set(SECTIONS[section_button][1])    # 選んだ断面に無い寸法（-：集まりから、同じものを除く）
     return [variable_name for variable_name in advice.UNKNOWN_ORDER if checks[variable_name].value and variable_name not in hidden_names]
 
 
@@ -136,7 +148,7 @@ def show_formulas(formula_list, table, targets):
     lines = []
     for variable_name, right_side in formula_list:
         meaning, explanation = VARIABLE_INFO[variable_name][1], formulas.EXPLANATIONS[variable_name]
-        formula = formulas.formula_text(variable_name, right_side, table)
+        formula = formulas.break_at_equals(formulas.formula_text(variable_name, right_side, table))
         if variable_name in ["S", "S_f"] and table is not None:              # 安全率は、目標と比べる
             formula += translate(formulas.target_text(variable_name, table, targets[variable_name]))
         lines.append(f"**{translate(meaning)}** <small>{translate(explanation)}</small><br>{formula}")
@@ -224,7 +236,7 @@ def calculation(checks, load_inputs, material_inputs, section_tabs, size_inputs,
         if "N" in numbers:
             numbers["N"] = COUNT_UNIT*numbers["N"]                                     # 画面の単位を、[回] に直す
         targets = {"S": numbers["S"], "S_f": numbers["S_f"]}
-        advice.check_hole(numbers)
+        advice.check_sizes(section, numbers)
         design = {"section": section, "size_names": list(first_sizes), "support": SUPPORTS[support_tabs.value], "fatigue": FATIGUES[use_choice.value], **numbers}    # 辞書の形の説明は、advice.py の最初にある
         design, table = advice.solve_design(design, unknown_names, targets["S"], targets["S_f"])
     except ValueError as error:                                                        # 上の raise や、呼んだ関数が出した、直し方の文
@@ -236,16 +248,20 @@ def calculation(checks, load_inputs, material_inputs, section_tabs, size_inputs,
 def _(checks, load_inputs, material_choice, material_inputs, section_tabs, size_inputs, support_tabs, table, targets, use_choice):
     # 入力欄と、その数字を使う計算を、並べる（並べ方は、app.css の .blocks に書いてある）
     inputs = {**size_inputs[section_tabs.value].elements, **load_inputs.elements, **material_inputs.elements}    # {変数名: 欄}
-    support_formulas = formulas.SUPPORT_FORMULAS[SUPPORTS[support_tabs.value]]
+    _section, _first_sizes = SECTIONS[section_tabs.value]
+    _support = SUPPORTS[support_tabs.value]
+    support_formulas = formulas.SUPPORT_FORMULAS[_support]
     load_name = "delta" if checks["delta"].value else "F"                              # たわみを求めるときは、たわみの式を、それ以外のときは、力の式を出す
     section_block = marimo.vstack([
         show_text("### 1　断面 <small>から、梁の曲がりにくさを計算する</small>"), section_tabs,
-        show_inputs(SECTIONS[section_tabs.value][1], inputs, checks, table),
-        show_formulas(formulas.SECTION_FORMULAS[SECTIONS[section_tabs.value][0]], table, targets),
+        marimo.Html(f'<div class="drawn-inputs"><div>{pictures.DRAWINGS[_section]}</div><div>{show_inputs(_first_sizes, inputs, checks, table)}</div></div>'),    # 左に寸法の図、右に欄
+        show_text(f"<small>{formulas.SECTION_NOTES.get(_section, '')}</small>"),       # get：注意の無い形では、空の文字にする
+        show_formulas(formulas.SECTION_FORMULAS[_section], table, targets),
     ])
     support_block = marimo.vstack([
         show_text("### 2　支え方と力 <small>から、梁を曲げようとする力を計算する</small>"), support_tabs,
         show_inputs(["E", "l", "delta", "F"], inputs, checks, table),
+        show_text(f"<small>{formulas.SUPPORT_NOTES.get(_support, '')}</small>"),
         show_text("<small>大きくたわむ（大変形）と、計算と実物がずれます。たわみの目安は長さの1/10まで、両端固定梁では断面の高さの半分までです（超えると、応力が計算より大きくなる）。</small>"),
         show_formulas([[load_name, support_formulas[load_name]], ["M", support_formulas["M"]]], table, targets),
     ])

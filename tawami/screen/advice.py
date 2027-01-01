@@ -13,13 +13,15 @@
 """
 import math                                                  # 切り上げ、切り捨てと、桁数の計算に使う
 from tawami.variables import unknown1, unknown2, unknown3    # 知りたい値に書く変数
+from tawami.sections import inverted_u_shape, i_shape, h_shape, c_shape    # 板が2枚ずつある断面の関数
 from tawami.strength import bending_stress                   # 応力（一発破壊）
 from tawami.solver import calculate_beam                     # 計算だけをする関数
 from tawami.plots import count_text                          # 回数を、読みやすい文字にする関数
 
 # 「求める」を選べる変数。2つ選んだときは、この並びで後ろにある方（例：h）を、安全率の目標に合わせて決める
 # 前にある方（例：F）は、それに合わせて後から決まる
-UNKNOWN_ORDER = ["F", "delta", "E", "w_in", "w", "h_in", "h", "d_in", "d", "l", "sigma_B", "N"]
+# 横の板の厚み t_f は、T字形などで答えが見つからないことがあるので、入れない（厚みを変えても、曲がりにくさがほとんど変わらない所があるため）
+UNKNOWN_ORDER = ["F", "delta", "E", "w_in", "w_narrow", "w", "t_w", "h_in", "h", "d_in", "d", "l", "sigma_B", "N"]
 
 
 def calculate_design(design, S, S_f):
@@ -45,11 +47,20 @@ def solve_for_targets(design, target_S, target_S_f):
     return table
 
 
-def check_hole(values):
-    """穴が断面より大きければ、直し方の文を出して止める（values：{変数名: 数値} の辞書か、結果の表の「値」の列）"""
-    for hole_name, outside_name, meaning in [["w_in", "w", "幅"], ["h_in", "h", "高さ"], ["d_in", "d", "直径"]]:
-        if hole_name in values and outside_name in values and values[hole_name] >= values[outside_name]:
-            raise ValueError(f"穴の{meaning}が、断面の{meaning}より小さくなるように、数字を見直してください。")
+def check_sizes(section, values):
+    """穴や板の厚みが大きすぎて、断面の形にならなければ、直し方の文を出して止める（section：断面の関数、values：{変数名: 数値} の辞書か、結果の表の「値」の列）"""
+    flat_count = 2 if section in [i_shape, c_shape] else 1                          # 横の板の枚数
+    wall_count = 2 if section in [inverted_u_shape, h_shape] else 1                 # 縦の板の枚数
+    for inside_name, count, outside_name, sentence in [
+        ["w_in",     1,          "w", "穴の幅が、断面の幅"],
+        ["h_in",     1,          "h", "穴の高さが、断面の高さ"],
+        ["d_in",     1,          "d", "穴の直径が、断面の直径"],
+        ["w_narrow", 1,          "w", "狭い方の幅が、断面の幅"],
+        ["t_f",      flat_count, "h", f"横の板（{flat_count}枚）の厚みの合計が、断面の高さ"],
+        ["t_w",      wall_count, "w", f"縦の板（{wall_count}枚）の厚みの合計が、断面の幅"],
+    ]:
+        if inside_name in values and outside_name in values and count*values[inside_name] >= values[outside_name]:
+            raise ValueError(f"{sentence}より小さくなるように、数字を見直してください。")
 
 
 def solve_design(design, unknown_names, target_S, target_S_f):
@@ -65,7 +76,7 @@ def solve_design(design, unknown_names, target_S, target_S_f):
         first_name, second_name = unknown_names
         table = solve_for_targets({**design, first_name: unknown1, second_name: unknown2}, target_S, target_S_f)
         design = {**design, first_name: unknown1, second_name: table.loc[second_name, "値"]}
-    check_hole(table["値"])
+    check_sizes(design["section"], table["値"])
     return design, table
 
 
@@ -117,7 +128,7 @@ def find_limits(design, table, target_S, target_S_f):
     [変数名, 限界の値, 向き, 限界の値で計算した表] のリストを返す（例：["l", 20.5, "以上", 表] は、梁の長さを 20.5 [mm] 以上にする、という意味）
     """
     limits = []
-    for variable_name in ["l", "h", "d", "w", "delta", "F"]:
+    for variable_name in ["l", "h", "d", "w", "t_w", "delta", "F"]:
         if variable_name not in design or design[variable_name] == unknown1:            # 選んだ断面に無い寸法と、ほかの値に合わせて決まる値は、飛ばす
             continue
         try:
@@ -127,8 +138,8 @@ def find_limits(design, table, target_S, target_S_f):
             limit_table = solve_for_targets({**design, variable_name: unknown2}, target_S, target_S_f)
             limit = round_safely(limit_table.loc[variable_name, "値"], direction)
             rounded_table = calculate_design({**design, variable_name: limit}, S=unknown2, S_f=unknown3)    # 丸めた値で、計算し直す
-            check_hole(rounded_table["値"])
-        except ValueError:                                                              # どう変えても目標に届かないか、穴の方が大きくなるなら、次の値へ進む
+            check_sizes(design["section"], rounded_table["値"])
+        except ValueError:                                                              # どう変えても目標に届かないか、断面の形にならないなら、次の値へ進む
             continue
         limits.append([variable_name, limit, direction, rounded_table])
     return limits
@@ -146,8 +157,8 @@ def calculate_dimension_range(design, variable_name, limits):
         changed_design = {**design, variable_name: smallest + (largest - smallest)*step/12}
         try:
             table = calculate_design(changed_design, S=unknown2, S_f=unknown3)
-            check_hole(table["値"])
-        except ValueError:                                                   # 答えが無い寸法や、穴の方が大きくなる寸法は、飛ばす
+            check_sizes(design["section"], table["値"])
+        except ValueError:                                                   # 答えが無い寸法や、断面の形にならない寸法は、飛ばす
             continue
         tables.append(table)
     return tables

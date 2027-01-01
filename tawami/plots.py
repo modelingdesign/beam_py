@@ -7,7 +7,9 @@ import math                                       # 対数の計算に使う
 import plotly.graph_objects                       # グラフを描くライブラリ。使うときは、plotly.graph_objects.Figure のように書く
 import plotly.subplots                            # 1枚の中に、いくつかのグラフを並べるために使う
 from tawami.fatigue import breaking_amplitude     # S-N曲線の線を引くための計算
-from tawami.supports import fixed_free, supported_supported, forces_along_beam   # 支え方の関数と、梁の位置ごとの力の計算
+from tawami.supports import forces_along_beam     # 梁の位置ごとの力の計算
+from tawami.supports import fixed_free, supported_supported                                              # 支え方の関数（1か所を押す）
+from tawami.supports import fixed_free_distributed, supported_supported_distributed, fixed_fixed_distributed    # 支え方の関数（全体に力をかける）
 
 # グラフの色（解説の図と同じ色にしている）
 BLUE = "#1f5fa8"
@@ -173,6 +175,8 @@ def plot_beam_forces(table, support):
     length = values["l"]
     positions, shear_forces, moments = forces_along_beam(support, length, values["F"])
     largest_moment = max(abs(moment) for moment in moments)               # 一番大きい曲げモーメント（abs：プラスかマイナスかは考えない）
+    cantilever = support in [fixed_free, fixed_free_distributed]          # 片持ち梁なら True
+    distributed = support in [fixed_free_distributed, supported_supported_distributed, fixed_fixed_distributed]    # 全体に力をかけるなら True
 
     # 3つの図を、縦に並べる。横軸（左端からの位置）は、3つともそろえる
     graph = plotly.subplots.make_subplots(
@@ -182,23 +186,30 @@ def plot_beam_forces(table, support):
 
     # 1段目：梁の図。縦の位置は、見た目だけの数字（梁を 0 の高さに置く）
     graph.add_scatter(x=[0, length], y=[0, 0], mode="lines", line_color=BLUE, line_width=8, hoverinfo="skip", row=1, col=1)   # 梁
-    if support == supported_supported:                   # 両端単純支持梁：下から、三角と丸で支える
+    if support in [supported_supported, supported_supported_distributed]:    # 両端単純支持梁：下から、三角と丸で支える
         graph.add_scatter(
             x=[0, length], y=[-0.3, -0.3], mode="markers", marker_symbol=["triangle-up", "circle"], marker_size=18,
             marker_color=LIGHT_GRAY, marker_line_color=GRAY, marker_line_width=2, hoverinfo="skip", cliponaxis=False, row=1, col=1,
         )
     else:                                                # 固定：端を、壁に埋め込む
         graph.add_shape(type="rect", x0=-0.05*length, x1=0, y0=-0.7, y1=0.7, fillcolor=LIGHT_GRAY, line_color=GRAY, line_width=2, opacity=1, row=1, col=1)
-        if support != fixed_free:                        # 両端固定梁には、右にも壁がある
+        if not cantilever:                               # 両端固定梁には、右にも壁がある
             graph.add_shape(type="rect", x0=length, x1=1.05*length, y0=-0.7, y1=0.7, fillcolor=LIGHT_GRAY, line_color=GRAY, line_width=2, opacity=1, row=1, col=1)
-    if support == fixed_free:                            # 押す所と、文字を置く向き。片持ち梁は右端を押すので、文字は左へ伸ばす
-        pushed_position, text_side = length, "right"
-    else:                                                # ほかの梁は、中央を押す
-        pushed_position, text_side = length/2, "center"
-    graph.add_annotation(                                # 押す力の矢印。ax と ay は、矢印の出発点（axref="x" など：図の目盛で、位置を決める）
-        x=pushed_position, y=0.1, ax=pushed_position, ay=1.1, axref="x", ayref="y", row=1, col=1,
-        text=f"押す力 {values['F']:.3g} [N]、たわみ {values['delta']:.3g} [mm]", xanchor=text_side, arrowhead=2, arrowwidth=3,
-    )
+    force_text, deflection_text = f"{values['F']:.3g} [N]", f"{values['delta']:.3g} [mm]"
+    if distributed:                                      # 全体に力をかける：同じ大きさの矢印を、端から端まで並べる
+        for step in range(10):
+            position = length*(step + 0.5)/10
+            graph.add_annotation(x=position, y=0.1, ax=position, ay=0.9, axref="x", ayref="y", row=1, col=1, text="", arrowhead=2, arrowwidth=2)
+        graph.add_annotation(x=length/2, y=0.9, yshift=12, showarrow=False, text=f"合計の押す力 {force_text}、たわみ {deflection_text}", row=1, col=1)
+    else:
+        if cantilever:                                   # 押す所と、文字を置く向き。片持ち梁は右端を押すので、文字は左へ伸ばす
+            pushed_position, text_side = length, "right"
+        else:                                            # ほかの梁は、中央を押す
+            pushed_position, text_side = length/2, "center"
+        graph.add_annotation(                            # 押す力の矢印。ax と ay は、矢印の出発点（axref="x" など：図の目盛で、位置を決める）
+            x=pushed_position, y=0.1, ax=pushed_position, ay=1.1, axref="x", ayref="y", row=1, col=1,
+            text=f"押す力 {force_text}、たわみ {deflection_text}", xanchor=text_side, arrowhead=2, arrowwidth=3,
+        )
     graph.add_annotation(                                # 長さの矢印（arrowside：両側に矢じりを付ける）
         x=length, y=-1, ax=0, ay=-1, axref="x", ayref="y", row=1, col=1,
         text="", arrowhead=2, startarrowhead=2, arrowside="end+start", arrowcolor=GRAY,

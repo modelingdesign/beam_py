@@ -11,12 +11,50 @@ r"""操作画面に出す数式と、その説明
 import tawami                                 # 断面、支え方、疲労の関数
 from tawami.variables import VARIABLE_INFO    # 変数の単位と意味
 
+# 2つの断面で、同じになる式：縦の板が、横のどこに付いていても、式は変わらない
+ONE_WALL_FORMULAS = [                          # T字形と逆L字形：平らな板の下に、縦の板が1枚
+    ["h_w", "<h> - <t_f>"],
+    ["A", "<w> * <t_f> + <t_w> * <h_w>"],
+    ["e", r"\dfrac{<w> * <t_f> * (<h> - <t_f>/2) + <t_w> * <h_w>^2/2}{<A>}"],
+    ["I", r"\dfrac{<w> * <t_f>^3 + <t_w> * <h_w>^3}{12} + \dfrac{<w> * <t_f> * <t_w> * <h_w> * <h>^2}{4 * <A>}"],
+    ["Z", r"\dfrac{<I>}{<e>}"],
+]
+TWO_FLATS_FORMULAS = [                         # I字形とコの字形：上と下に横の板があり、縦の板が1枚
+    ["h_w", "<h> - 2 * <t_f>"],
+    ["I", r"\dfrac{<w> * <h>^3 - (<w> - <t_w>) * <h_w>^3}{12}"],
+    ["Z", r"\dfrac{<I>}{<h>/2}"],
+]
+
 # 1. 断面の形：{断面の関数: [[求める変数, 式の右辺], …]}（計算する順に並べる）
 SECTION_FORMULAS = {
     tawami.rectangle: [["I", r"\dfrac{<w> * <h>^3}{12}"], ["Z", r"\dfrac{<w> * <h>^2}{6}"]],
     tawami.hollow_rectangle: [["I", r"\dfrac{<w> * <h>^3 - <w_in> * <h_in>^3}{12}"], ["Z", r"\dfrac{<I>}{<h>/2}"]],
     tawami.circle: [["I", r"\dfrac{\pi * <d>^4}{64}"], ["Z", r"\dfrac{\pi * <d>^3}{32}"]],
     tawami.hollow_circle: [["I", r"\dfrac{\pi * (<d>^4 - <d_in>^4)}{64}"], ["Z", r"\dfrac{<I>}{<d>/2}"]],
+    tawami.ellipse: [["I", r"\dfrac{\pi * <w> * <h>^3}{64}"], ["Z", r"\dfrac{\pi * <w> * <h>^2}{32}"]],
+    tawami.triangle: [["I", r"\dfrac{<w> * <h>^3}{36}"], ["Z", r"\dfrac{<w> * <h>^2}{24}"]],
+    tawami.trapezoid: [
+        ["e", r"\dfrac{<h> * (2 * <w> + <w_narrow>)}{3 * (<w> + <w_narrow>)}"],
+        ["I", r"\dfrac{<h>^3 * (<w>^2 + 4 * <w> * <w_narrow> + <w_narrow>^2)}{36 * (<w> + <w_narrow>)}"],
+        ["Z", r"\dfrac{<I>}{<e>}"],
+    ],
+    # 板を組み合わせた断面
+    tawami.t_shape: ONE_WALL_FORMULAS,
+    tawami.inverted_u_shape: [
+        ["h_w", "<h> - <t_f>"],
+        ["A", "<w> * <t_f> + 2 * <t_w> * <h_w>"],
+        ["e", r"\dfrac{<w> * <t_f> * (<h> - <t_f>/2) + <t_w> * <h_w>^2}{<A>}"],
+        ["I", r"\dfrac{<w> * <t_f>^3 + 2 * <t_w> * <h_w>^3}{12} + \dfrac{<w> * <t_f> * <t_w> * <h_w> * <h>^2}{2 * <A>}"],
+        ["Z", r"\dfrac{<I>}{<e>}"],
+    ],
+    tawami.inverted_l_shape: ONE_WALL_FORMULAS,
+    tawami.i_shape: TWO_FLATS_FORMULAS,
+    tawami.h_shape: [
+        ["w_f", "<w> - 2 * <t_w>"],
+        ["I", r"\dfrac{2 * <t_w> * <h>^3 + <w_f> * <t_f>^3}{12}"],
+        ["Z", r"\dfrac{<I>}{<h>/2}"],
+    ],
+    tawami.c_shape: TWO_FLATS_FORMULAS,
 }
 
 # 2. 支え方と、力：{支え方の関数: {求める変数: 式の右辺}}（たわみを求めるときは delta の式を、それ以外のときは F の式を出す）
@@ -29,6 +67,15 @@ SUPPORT_FORMULAS = {
     },
     tawami.fixed_fixed: {
         "F": r"\dfrac{192 * <E> * <I> * <delta>}{<l>^3}", "delta": r"\dfrac{<F> * <l>^3}{192 * <E> * <I>}", "M": r"\dfrac{<F> * <l>}{8}",
+    },
+    tawami.fixed_free_distributed: {
+        "F": r"\dfrac{8 * <E> * <I> * <delta>}{<l>^3}", "delta": r"\dfrac{<F> * <l>^3}{8 * <E> * <I>}", "M": r"\dfrac{<F> * <l>}{2}",
+    },
+    tawami.supported_supported_distributed: {
+        "F": r"\dfrac{384 * <E> * <I> * <delta>}{5 * <l>^3}", "delta": r"\dfrac{5 * <F> * <l>^3}{384 * <E> * <I>}", "M": r"\dfrac{<F> * <l>}{8}",
+    },
+    tawami.fixed_fixed_distributed: {
+        "F": r"\dfrac{384 * <E> * <I> * <delta>}{<l>^3}", "delta": r"\dfrac{<F> * <l>^3}{384 * <E> * <I>}", "M": r"\dfrac{<F> * <l>}{12}",
     },
 }
 
@@ -51,6 +98,10 @@ FATIGUE_FORMULAS = {
 
 # 求める変数の、やさしい説明（1 から 4 は、画面のまとまりの番号）
 EXPLANATIONS = {
+    "h_w": "横の板の厚みを除いた高さ",
+    "w_f": "縦の板の厚みを除いた幅",
+    "A": "横の板と、縦の板の合計",
+    "e": "中立軸は、曲げても伸び縮みしない所",
     "I": "大きいほど、曲がりにくい",
     "Z": "大きいほど、応力が小さくなる",
     "F": "δ だけたわませるのに必要な力（I は 1 の値）",
@@ -63,10 +114,29 @@ EXPLANATIONS = {
     "S_f": "1 未満なら、N 回までに壊れる",
 }
 
+# 形ごとの注意（{断面の関数: 説明}）
+THIN_PLATE_NOTE = "薄い板は、計算より先に、波打つように曲がって壊れることがあります。板の、端が支えられていない部分の長さは、厚みの6倍（金属は13倍）までを目安にしてください。"
+SECTION_NOTES = {
+    tawami.t_shape: THIN_PLATE_NOTE,
+    tawami.inverted_u_shape: THIN_PLATE_NOTE,
+    tawami.inverted_l_shape: f"**横に動かないように、ほかの部品で支えているときの計算です。** 支えが無いと、真下に押しても斜めに曲がり、同じ力でも、応力が最大で約1.4倍になります。<br>{THIN_PLATE_NOTE}",
+    tawami.i_shape: THIN_PLATE_NOTE,
+    tawami.h_shape: THIN_PLATE_NOTE,
+    tawami.c_shape: f"**ねじれないように、ほかの部品で支えているときの計算です。** 支えが無いと、真ん中を押しても、ねじれます。<br>{THIN_PLATE_NOTE}",
+}
+
+# 全体に力をかける梁の注意
+DISTRIBUTED_NOTE = "$F$ は、全体にかかる力の合計です。$\\delta$ は、一番たわむ所（片持ち梁は先端、ほかは中央）のたわみです。<br>力が決まっているときは、1か所を押す方が、応力もたわみも大きくなります。たわみが決まっているときは、片持ち梁と両端固定梁では逆に、全体に力をかける方が、応力が大きくなります。"
+SUPPORT_NOTES = {
+    tawami.fixed_free_distributed: DISTRIBUTED_NOTE,
+    tawami.supported_supported_distributed: DISTRIBUTED_NOTE,
+    tawami.fixed_fixed_distributed: DISTRIBUTED_NOTE,
+}
+
 # 直し方の理由：1 から 3 の式をまとめた、曲げ応力の式（{求める変数: 説明}）
 REASONS = {
-    "F": r"""たわみが決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{C E e \delta}{l^2}$ になります（$C$：支え方で決まる数、$e$：断面の高さの半分）。
-        長さの2乗で割るので、**長くする**のが、一番応力を下げやすい方法です。厚くすると、逆に応力が大きくなります。幅は、変えても応力は変わらず、力だけが変わります。""",
+    "F": r"""たわみが決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{C E e \delta}{l^2}$ になります（$C$：支え方で決まる数、$e$：中立軸から遠い方の端までの距離）。
+        長さの2乗で割るので、**長くする**のが、一番応力を下げやすい方法です。厚くすると、逆に応力が大きくなります。幅は、変えても応力はほとんど変わらず、力だけが変わります。""",
     "delta": r"""力が決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{F l}{C Z}$ になります（$C$：支え方で決まる数）。
         断面係数 $Z$ は、厚くすると大きく増えるので、**厚くする**のが、一番応力を下げやすい方法です。短くしても、応力は下がります。""",
 }
@@ -74,13 +144,13 @@ REASONS = {
 
 def symbol_text(variable_name):
     """プログラムの変数名を、数式の記号に直す（例：sigma_B は、σ の右下に小さい B が付いた記号になる）"""
-    return variable_name.replace("_in", "_{in}").replace("delta", r"\delta").replace("sigma", r"\sigma")
+    return variable_name.replace("_in", "_{in}").replace("_narrow", "_{narrow}").replace("delta", r"\delta").replace("sigma", r"\sigma")
 
 
 def unit_text(variable_name):
     """単位を、画面で読みやすい文字に直す（例：[mm^4] → [mm⁴]。単位の無い安全率などは、何も書かない）"""
     unit = VARIABLE_INFO[variable_name][0]
-    return unit.replace("^3", "³").replace("^4", "⁴").replace("*", "·").replace("[-]", "")
+    return unit.replace("^2", "²").replace("^3", "³").replace("^4", "⁴").replace("*", "·").replace("[-]", "")
 
 
 def number_text(number):
@@ -105,6 +175,15 @@ def formula_text(variable_name, right_side, table):
     if with_numbers != answer:                                                         # 「= 10.76 = 10.76」のように、同じ数が並ぶときは省く
         formula = f"{formula} = {with_numbers}"
     return f"${formula} = {answer}$ {unit_text(variable_name)}"
+
+
+def break_at_equals(formula):
+    """長い数式が「＝」の前で折り返すように、2つ目からの「＝」の前で、数式を区切る（例：$I = A = 2$ [mm⁴] → $I = A$ $= 2$ [mm⁴]）"""
+    symbol, *parts = formula.split(" = ")                                              # 「＝」で分ける（*parts：残り全部を、リストで受け取る）
+    if len(parts) == 1:                                                                # 記号の式だけのときは、区切る所が無い
+        return formula
+    middle_parts = "".join(f" $= {part}$" for part in parts[1:-1])                     # 真ん中の式（[1:-1]：最初と最後を除く）
+    return f'{symbol} = {parts[0]}${middle_parts} <span class="nowrap">$= {parts[-1]}</span>'    # 答えと単位は、途中で折り返さない
 
 
 def target_text(variable_name, table, target):

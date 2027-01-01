@@ -93,6 +93,7 @@ def test_all_limits_meet_targets():
         [tawami.hollow_rectangle, {"w": 5, "h": 2, "w_in": 3, "h_in": 1}],
         [tawami.circle, {"d": 1.5}],
         [tawami.hollow_circle, {"d": 2, "d_in": 1}],
+        [tawami.t_shape, {"w": 6, "h": 2, "t_f": 0.8, "t_w": 0.8}],
     ]
     # [支え方の関数, 疲労の関数, 先に決まっている値と、知りたい値, S の目標]（S の目標が 6 のときは、疲労破壊より、一発破壊の目標で寸法が決まる）
     conditions = [
@@ -100,6 +101,7 @@ def test_all_limits_meet_targets():
         [tawami.supported_supported, tawami.fatigue_two_way, {"delta": 2, "F": unknown1}, 6],
         [tawami.fixed_fixed, tawami.fatigue_one_way, {"delta": unknown1, "F": 100}, 6],
         [tawami.fixed_free, tawami.fatigue_two_way, {"delta": 2, "F": 1, "E": unknown1}, 2],
+        [tawami.supported_supported_distributed, tawami.fatigue_one_way, {"delta": unknown1, "F": 10}, 2],
     ]
     for section, sizes in sections:
         for support, fatigue, load, target_S in conditions:
@@ -120,15 +122,21 @@ def test_round_safely():
     assert advice.round_safely(12345, "以上") == 12400
 
 
-def test_check_hole():
-    """穴が断面より大きいときだけ、直し方の文を出して止まるか"""
-    advice.check_hole({"w": 5, "h": 0.7})
-    advice.check_hole({"d": 2, "d_in": 1})
-    advice.check_hole({"d_in": 3})                                                                  # 断面の直径が、まだ決まっていないとき
+def test_check_sizes():
+    """穴や板の厚みが大きすぎるときだけ、直し方の文を出して止まるか"""
+    advice.check_sizes(tawami.rectangle, {"w": 5, "h": 0.7})
+    advice.check_sizes(tawami.hollow_circle, {"d": 2, "d_in": 1})
+    advice.check_sizes(tawami.hollow_circle, {"d_in": 3})                                           # 断面の直径が、まだ決まっていないとき
     with pytest.raises(ValueError, match="直径"):                                                   # match：エラーの文に、この言葉が入っているか
-        advice.check_hole({"d": 2, "d_in": 2})
+        advice.check_sizes(tawami.hollow_circle, {"d": 2, "d_in": 2})
     with pytest.raises(ValueError, match="高さ"):
-        advice.check_hole({"w": 5, "h": 2, "w_in": 3, "h_in": 2.5})
+        advice.check_sizes(tawami.hollow_rectangle, {"w": 5, "h": 2, "w_in": 3, "h_in": 2.5})
+    plates = {"w": 5, "h": 2, "t_f": 1.2, "t_w": 1}
+    advice.check_sizes(tawami.t_shape, plates)                                                      # 横の板が1枚なら、高さに収まる
+    with pytest.raises(ValueError, match="横の板（2枚）"):                                          # 2枚だと、合計が高さを超える
+        advice.check_sizes(tawami.i_shape, plates)
+    with pytest.raises(ValueError, match="縦の板（2枚）"):
+        advice.check_sizes(tawami.inverted_u_shape, {**plates, "t_w": 2.5})
 
 
 def test_dimension_range():

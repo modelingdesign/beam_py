@@ -8,6 +8,10 @@ unknown2 = 10**sympy.Symbol("log10_unknown2")      # 知りたい値の2つ目
 unknown3 = 10**sympy.Symbol("log10_unknown3")      # 知りたい値の3つ目
 I = 10**sympy.Symbol("log10_I")                    # 断面二次モーメント（ここから下は、別の関数に書いた式どうしをつなぐ変数）
 Z = 10**sympy.Symbol("log10_Z")                    # 断面係数
+h_w = 10**sympy.Symbol("log10_h_w")                # 縦の板の高さ（T字形やI字形などの断面で、横の板の厚みを除いた高さ）
+w_f = 10**sympy.Symbol("log10_w_f")                # 横の板の幅（H字形の断面で、縦の板の厚みを除いた幅）
+A = 10**sympy.Symbol("log10_A")                    # 断面積
+e = 10**sympy.Symbol("log10_e")                    # 中立軸（曲げても、伸び縮みしない位置）から、遠い方の端までの距離
 M = 10**sympy.Symbol("log10_M")                    # 曲げモーメントの最大値
 sigma = 10**sympy.Symbol("log10_sigma")            # 曲げ応力の最大値
 strength = 10**sympy.Symbol("log10_strength")      # 引張強さ（応力の関数に書いた sigma_B を、疲労の関数でも使うための変数）
@@ -19,8 +23,15 @@ VARIABLE_INFO = {
     "h":       ["[mm]",   "断面の高さ"],
     "w_in":    ["[mm]",   "内側（穴）の幅"],
     "h_in":    ["[mm]",   "内側（穴）の高さ"],
+    "w_narrow": ["[mm]",  "狭い方の幅"],
+    "t_f":     ["[mm]",   "横の板の厚み"],
+    "t_w":     ["[mm]",   "縦の板の厚み"],
     "d":       ["[mm]",   "断面の直径"],
     "d_in":    ["[mm]",   "内側（穴）の直径"],
+    "h_w":     ["[mm]",   "縦の板の高さ"],
+    "w_f":     ["[mm]",   "横の板の幅"],
+    "A":       ["[mm^2]", "断面積"],
+    "e":       ["[mm]",   "中立軸から遠い方の端までの距離"],
     "I":       ["[mm^4]", "断面二次モーメント"],
     "Z":       ["[mm^3]", "断面係数"],
     "E":       ["[MPa]",  "弾性率"],

@@ -86,6 +86,9 @@ def test_beam_forces():
         [tawami.fixed_free, {0}],
         [tawami.supported_supported, {7.5}],
         [tawami.fixed_fixed, {0, 7.5, 15}],
+        [tawami.fixed_free_distributed, {0}],
+        [tawami.supported_supported_distributed, {7.5}],
+        [tawami.fixed_fixed_distributed, {0, 15}],
     ]
     for support, largest_positions in supports:
         table, answer_names = tawami.calculate_beam(
