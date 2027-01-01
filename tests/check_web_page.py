@@ -14,7 +14,7 @@ page_sender = functools.partial(http.server.SimpleHTTPRequestHandler, directory=
 server = http.server.ThreadingHTTPServer(("localhost", 8765), page_sender)
 threading.Thread(target=server.serve_forever, daemon=True).start()                              # daemon=True：確かめ終わったら、サーバーも終わる
 
-# 2. ブラウザで開いて、数字を1つ変える。待っても思ったとおりにならないときは、エラーで止まる
+# 2. ブラウザで開いて、数字を1つ変える。英語の画面も開く。待っても思ったとおりにならないときは、エラーで止まる
 with playwright.sync_api.sync_playwright() as browser_tools:
     browser = browser_tools.chromium.launch()
     page = browser.new_page()
@@ -25,5 +25,8 @@ with playwright.sync_api.sync_playwright() as browser_tools:
     height_input.fill("0.47")                                                     # 最初の値の 0.9 より薄くすると、壊れなくなる（解説の8.4節）
     height_input.press("Enter")
     page.get_by_text("○ 壊れません").wait_for()
+    page.goto("http://localhost:8765/?lang=en")                                   # 英語の画面
+    page.get_by_text("Getting ready").wait_for(state="hidden", timeout=180000)
+    page.get_by_text("✗ Will break").wait_for()
     browser.close()
 print("ページは、正しく動きました")

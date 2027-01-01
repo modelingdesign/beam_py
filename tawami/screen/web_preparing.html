@@ -1,13 +1,37 @@
 <!-- Web ページを開いてから、使えるようになるまでの間に出す案内。.github/workflows/web_page.yml が、書き出したページの中に入れる（PC で開く画面には出ない） -->
 <div id="preparing">
-  <h1>tawami　梁の強度チェック</h1>
-  <p id="preparing-message">準備中です。初めて開いたときは、30秒ほどかかることがあります。</p>
-  <p>梁（はり）の曲げ応力、たわみ、安全率、疲労を計算する道具です。材料、寸法、力を入れると、壊れるかどうかと、壊れないようにする直し方が出ます。断面の高さや、梁の長さを、逆に求めることもできます。</p>
-  <p>計算は、全部この端末の中で行います。入れた数字が、外へ送られることはありません。</p>
-  <p>1分たっても変わらないときは、ページを開き直すか、新しい版の Chrome か Edge で開いてください。</p>
-  <p>計算の考え方と使い方は、<a href="https://github.com/modelingdesign/tawami/blob/main/docs/1_overview.md">解説</a>と、<a href="https://github.com/modelingdesign/tawami">GitHub のページ</a>にあります。</p>
+  <div lang="ja">
+    <p class="language"><a href="?lang=en">English</a></p>
+    <h1>tawami　梁の強度チェック</h1>
+    <p class="message">準備中です。初めて開いたときは、20秒ほどかかることがあります。</p>
+    <p>梁（はり）の曲げ応力、たわみ、安全率、疲労を計算する道具です。材料、寸法、力を入れると、壊れるかどうかと、壊れないようにする直し方が出ます。断面の高さや、梁の長さを、逆に求めることもできます。</p>
+    <p>計算は、全部この端末の中で行います。入れた数字が、外へ送られることはありません。</p>
+    <p>1分たっても変わらないときは、ページを開き直すか、新しい版の Chrome か Edge で開いてください。</p>
+    <p>計算の考え方と使い方は、<a href="https://github.com/modelingdesign/tawami/blob/main/docs/1_overview.md">解説</a>と、<a href="https://github.com/modelingdesign/tawami">GitHub のページ</a>にあります。</p>
+  </div>
+  <div lang="en">
+    <p class="language"><a href="?lang=ja">日本語</a></p>
+    <h1>tawami: beam strength check</h1>
+    <p class="message">Getting ready. The first time, this can take about 20 seconds.</p>
+    <p>This tool calculates the bending stress, deflection, safety factors, and fatigue of a beam. Enter the material, dimensions, and force to see whether the beam will break, and how to fix it. It can also find the section height or the beam length for you.</p>
+    <p>All calculations run on this device. The numbers you enter are never sent anywhere.</p>
+    <p>If nothing changes after a minute, reload the page, or open it in a recent version of Chrome or Edge.</p>
+    <p>The <a href="https://github.com/modelingdesign/tawami/blob/main/docs/1_overview.md">guide</a> and the <a href="https://github.com/modelingdesign/tawami">GitHub page</a> explain the theory and how to use the tool (in Japanese).</p>
+  </div>
 </div>
+<script>
+  // アドレスの後ろに「?lang=en」と付いていたら、ページの言語と、ブラウザのタブに出る題名を、英語にする
+  if (new URLSearchParams(location.search).get("lang") === "en") {
+    document.documentElement.lang = "en";
+    document.title = "tawami | Beam strength calculator (bending stress, deflection, safety factor, fatigue)";
+  }
+</script>
 <style>
+  /* 2つの案内のうち、ページの言語と違う方を隠す */
+  html[lang="ja"] #preparing [lang="en"],
+  html[lang="en"] #preparing [lang="ja"] {
+    display: none;
+  }
   /* ふだんは隠しておき、判定の枠が画面に出るまでの間だけ、全体にかぶせて出す（:has は「中に○○がある」という意味） */
   #preparing {
     display: none;
@@ -35,8 +59,11 @@
     color: #1f5fa8;
     text-decoration: underline;
   }
+  #preparing .language {
+    text-align: right;
+  }
   /* 「準備中です」の枠：動いていることが分かるように、地の色をゆっくり変える */
-  #preparing-message {
+  #preparing .message {
     padding: 12px 16px;
     border-radius: 8px;
     font-weight: bold;
