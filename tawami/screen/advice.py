@@ -14,14 +14,16 @@
 import math                                                  # 切り上げ、切り捨てと、桁数の計算に使う
 from tawami.variables import unknown1, unknown2, unknown3    # 知りたい値に書く変数
 from tawami.sections import inverted_u_shape, i_shape, h_shape, c_shape    # 板が2枚ずつある断面の関数
+from tawami.supports import fixed_fixed, fixed_fixed_distributed           # 両端固定梁の関数
 from tawami.strength import bending_stress                   # 応力（一発破壊）
 from tawami.solver import calculate_beam                     # 計算だけをする関数
 from tawami.plots import count_text                          # 回数を、読みやすい文字にする関数
 
 # 「求める」を選べる変数。2つ選んだときは、この並びで後ろにある方（例：h）を、安全率の目標に合わせて決める
 # 前にある方（例：F）は、それに合わせて後から決まる
+# 弾性率や引張強さは、材料で決まっていて変えにくいので、入れない。安全率 S と S_f は、いつも求めるので、ここには書かない
 # 横の板の厚み t_f は、T字形などで答えが見つからないことがあるので、入れない（厚みを変えても、曲がりにくさがほとんど変わらない所があるため）
-UNKNOWN_ORDER = ["F", "delta", "E", "w_in", "w_narrow", "w", "t_w", "h_in", "h", "d_in", "d", "l", "sigma_B", "N"]
+UNKNOWN_ORDER = ["F", "delta", "w_in", "w_narrow", "w", "t_w", "h_in", "h", "d_in", "d", "l", "N"]
 
 
 def calculate_design(design, S, S_f):
@@ -51,16 +53,16 @@ def check_sizes(section, values):
     """穴や板の厚みが大きすぎて、断面の形にならなければ、直し方の文を出して止める（section：断面の関数、values：{変数名: 数値} の辞書か、結果の表の「値」の列）"""
     flat_count = 2 if section in [i_shape, c_shape] else 1                          # 横の板の枚数
     wall_count = 2 if section in [inverted_u_shape, h_shape] else 1                 # 縦の板の枚数
-    for inside_name, count, outside_name, sentence in [
-        ["w_in",     1,          "w", "穴の幅が、断面の幅"],
-        ["h_in",     1,          "h", "穴の高さが、断面の高さ"],
-        ["d_in",     1,          "d", "穴の直径が、断面の直径"],
-        ["w_narrow", 1,          "w", "狭い方の幅が、断面の幅"],
-        ["t_f",      flat_count, "h", f"横の板（{flat_count}枚）の厚みの合計が、断面の高さ"],
-        ["t_w",      wall_count, "w", f"縦の板（{wall_count}枚）の厚みの合計が、断面の幅"],
+    for inside_name, count, outside_name, inside_text, outside_text in [
+        ["w_in",     1,          "w", "穴の幅", "断面の幅"],
+        ["h_in",     1,          "h", "穴の高さ", "断面の高さ"],
+        ["d_in",     1,          "d", "穴の直径", "断面の直径"],
+        ["w_narrow", 1,          "w", "狭い方の幅", "断面の幅"],
+        ["t_f",      flat_count, "h", f"横の板（{flat_count}枚）の厚みの合計", "断面の高さ"],
+        ["t_w",      wall_count, "w", f"縦の板（{wall_count}枚）の厚みの合計", "断面の幅"],
     ]:
         if inside_name in values and outside_name in values and count*values[inside_name] >= values[outside_name]:
-            raise ValueError(f"{sentence}より小さくなるように、数字を見直してください。")
+            raise ValueError(f"{inside_text} {count*values[inside_name]:.4g} [mm] を、{outside_text} {values[outside_name]:.4g} [mm] より小さくしてください。")
 
 
 def solve_design(design, unknown_names, target_S, target_S_f):
@@ -102,6 +104,24 @@ def judge(design, table, target_S, target_S_f):
     return ["success", "○ 壊れません", f"{count}くり返しても、壊れない計算です。たわみが大きすぎないかと、くり返した後に元の形へ戻るかは、別に確かめてください。"]
 
 
+def find_cautions(design, table):
+    """計算と実物の差が大きくなる条件に当てはまれば、その説明を、リストで返す（当てはまらなければ、空のリスト。範囲の決め方は、解説の3.4節と5.2節）"""
+    values = table["値"]
+    height = values["h"] if "h" in values else values["d"]   # 断面の高さ（円形では、直径）
+    cautions = []
+    if design["support"] in [fixed_fixed, fixed_fixed_distributed]:          # 両端固定梁は、たわむと引き伸ばされるので、ほかの梁より早くずれ始める
+        if values["delta"] > height/2:
+            cautions.append(f"たわみが、断面の高さの半分（{height/2:.3g} [mm]）より大きい")
+    elif values["delta"] > values["l"]/10:
+        cautions.append(f"たわみが、長さの1/10（{values['l']/10:.3g} [mm]）より大きい")
+    length_ratio = 20 if "t_f" in values else 10             # 板を組み合わせた断面では、もっと長くないとずれる
+    if values["l"] < length_ratio*height:
+        cautions.append(f"長さが、断面の高さの{length_ratio}倍（{length_ratio*height:.3g} [mm]）より短い")
+    if not 1e4 <= values["N"] <= 1e6:
+        cautions.append("繰り返し回数が、1万回から100万回の範囲の外にある")
+    return cautions
+
+
 def safer_direction(design, table, variable_name):
     """値を少し大きくして計算し直し、安全率が上がるなら「以上」、下がるなら「以下」を返す（変わらないなら、空の文字を返す。table：今の値で計算した表）"""
     larger_design = {**design, variable_name: 1.01*design[variable_name]}           # 1 [%] だけ大きくする
@@ -122,6 +142,11 @@ def round_safely(number, direction):
     return round(math.floor(number*10**digits)/10**digits, 10)       # floor：切り捨て
 
 
+def factor_text(safety_factor):
+    """安全率を、有効数字3桁の文字にする（1.996 が「2」と出て、目標に届いたように見えないように、切り捨てる）"""
+    return f"{round_safely(safety_factor*(1 + 1e-9), '以下'):g}"      # 1 + 1e-9：ちょうど 2.07 のときに、計算の端数のせいで 2.06 にならないように、ほんの少しだけ大きくする
+
+
 def find_limits(design, table, target_S, target_S_f):
     """値を1つだけ変えて、安全率の目標を2つとも満たすには、いくつにすればよいかを求める（design と table には、solve_design が返したものを渡す）
 
@@ -136,7 +161,11 @@ def find_limits(design, table, target_S, target_S_f):
             if direction == "":                                                         # 変えても安全率が変わらない値は、飛ばす
                 continue
             limit_table = solve_for_targets({**design, variable_name: unknown2}, target_S, target_S_f)
-            limit = round_safely(limit_table.loc[variable_name, "値"], direction)
+            limit = limit_table.loc[variable_name, "値"]
+            if math.isclose(limit, float(f"{design[variable_name]:.3g}")):              # 欄に入れた値が、ちょうど限界のとき（isclose：ほとんど同じか）
+                limit = design[variable_name]                                           # そのまま使う（計算の端数のせいで、15 が 15.1 にならないように）
+            else:
+                limit = round_safely(limit, direction)
             rounded_table = calculate_design({**design, variable_name: limit}, S=unknown2, S_f=unknown3)    # 丸めた値で、計算し直す
             check_sizes(design["section"], rounded_table["値"])
         except ValueError:                                                              # どう変えても目標に届かないか、断面の形にならないなら、次の値へ進む

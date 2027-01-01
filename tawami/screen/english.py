@@ -14,25 +14,16 @@ import plotly.graph_objects         # 英語に直したグラフを作るため
 ENGLISH = {
     # 画面の題名と、使い方（app.py）
     "# tawami　梁の強度チェック": "# tawami: beam strength check",
+    "[使い方](https://modelingdesign.github.io/tawami/docs/screen_guide.html) [解説](https://modelingdesign.github.io/tawami/docs/) [設計例：ボタン](https://modelingdesign.github.io/tawami/docs/examples/button.html) [設計例：棚板](https://modelingdesign.github.io/tawami/docs/examples/shelf.html) [GitHub](https://github.com/modelingdesign/tawami)":
+        "Japanese guides (your browser can translate them): [How to use](https://modelingdesign.github.io/tawami/docs/screen_guide.html) [Theory](https://modelingdesign.github.io/tawami/docs/) [Example: button](https://modelingdesign.github.io/tawami/docs/examples/button.html) [Example: shelf](https://modelingdesign.github.io/tawami/docs/examples/shelf.html) [GitHub](https://github.com/modelingdesign/tawami)",
     "[English](?lang=en)": "[日本語](?lang=ja)",                       # もう一方の言語の画面へのリンク
-    "梁（はり）の曲げ応力、たわみ、安全率、疲労を計算します。分かっている値には、数字を入れてください。知りたい値には、「求める」にチェックを付けてください。":
-        "Calculates the bending stress, deflection, safety factors, and fatigue of a beam. Enter the values you know, and check \"Solve\" for the values you want to find.",
-    "- **チェックが1つ**：その値と、2つの安全率を計算して、壊れるかどうかを判定します。":
-        "- **One box checked**: calculates that value and the two safety factors, and judges whether the beam will break.",
-    "- **チェックが2つ**：安全率が、ちょうど目標になるように、2つの値を求めます（例：断面の高さと、押す力）。":
-        "- **Two boxes checked**: finds both values so that the safety factors just meet their targets (for example, section height and force).",
-
-    # 解説と、開発元へのリンク（app.py）
-    "くわしいことは、次の所に書いてあります。": "To learn more:",
-    "- **[解説](https://modelingdesign.github.io/tawami/docs/)**：使い方、計算の考え方、材料の値の出典":
-        "- **[Guide](https://modelingdesign.github.io/tawami/docs/)**: how to use this page, theory, and sources of the material values (in Japanese. Your browser can translate it)",
-    "- **設計例**：[板バネ式ボタン](https://modelingdesign.github.io/tawami/docs/examples/button.html)、[棚板](https://modelingdesign.github.io/tawami/docs/examples/shelf.html)（この画面を使って、寸法を決める手順）":
-        "- **Design examples**: [button spring](https://modelingdesign.github.io/tawami/docs/examples/button.html), [shelf board](https://modelingdesign.github.io/tawami/docs/examples/shelf.html) (step by step, using this page)",
-    "- **[GitHub](https://github.com/modelingdesign/tawami)**：プログラムと、開発元への連絡先": "- **[GitHub](https://github.com/modelingdesign/tawami)**: source code, and where to contact the developer",
+    "材料と形を選び、分かっている数字を入れます。知りたい値には「求める」を付けます。**寸法に付けると、安全率の目標を満たす寸法**が出ます。最初に入っているのは、練習用の数字です。":
+        "Choose a material and a shape, and enter the numbers you know. Check \"Solve\" for the values you want. **Check it for a dimension to find the size that meets the target safety factors.** The numbers shown first are only an example.",
 
     # 計算に入っていないこと（app.py）
-    "**「壊れません」と出ても、次のことは計算に入っていないので、別に確かめてください。**":
-        "**Even if the result says \"Will not break\", check the following separately. They are not included in the calculation.**",
+    "**「壊れません」と出ても、大きなたわみ、短い梁、角や傷、温度や薬品などは、計算に入っていません。最後は、試作品で確かめてください。**":
+        "**Even if the result says \"Will not break\", large deflection, short beams, sharp corners, scratches, temperature, and chemicals are not included. Always confirm with a prototype.**",
+    "くわしく": "Details",
     "- **大きなたわみ**：たわみが長さの1/10（両端固定梁では、断面の高さの半分）より大きいと、計算と実物の差が大きくなります。":
         "- **Large deflection**: if the deflection is more than 1/10 of the length (or half the section height for a fixed-fixed beam), the results differ more from reality.",
     "- **短い梁**：長さが断面の高さの10倍より短いと、計算と実物の差が大きくなります。":
@@ -41,13 +32,12 @@ ENGLISH = {
         "- **Things that weaken the part**: sharp corners, scratches, dimensional variation, temperature, chemicals, and constant load. Any of these can make it break earlier than calculated.",
     "- **くり返す回数**：1万回から100万回くらいの範囲を外れると、計算の誤差が大きくなります。":
         "- **Number of cycles**: outside the range of about 10,000 to 1,000,000 cycles, the error becomes larger.",
-    "計算結果は目安です。最後は、試作品で確かめてください。人のけがや事故につながる部品は、この計算だけで決めないでください。":
-        "The results are estimates. Always confirm them with a prototype. Do not rely on this calculation alone for parts whose failure could cause injury or an accident.",
+    "計算結果は目安です。人のけがや事故につながる部品は、この計算だけで決めないでください。":
+        "The results are estimates. Do not rely on this calculation alone for parts whose failure could cause injury or an accident.",
 
     # 材料（app.py と materials.py）
     "### 材料": "### Material",
-    "<small>選ぶと、弾性率、引張強さ、S-N曲線の係数、安全率の目標に、目安の値が入ります。使う銘柄の値が分かるときは、直してください。<1></small>":
-        "<small>Choosing a material fills in typical values for the elastic modulus, tensile strength, S-N curve coefficients, and target safety factors. If you know the values for your grade, replace them. <1></small>",
+    "目安の値です。使う銘柄の値が分かるときは、直してください。<1>": "Typical values. Replace them if you know the values for your grade. <1>",
     "ABS樹脂": "ABS",
     "PC/ABS樹脂": "PC/ABS",
     "ポリプロピレン（PP）": "Polypropylene (PP)",
@@ -80,17 +70,11 @@ ENGLISH = {
         "These alloys are often used for extrusions (long bars with a constant cross-section). As-cut edges or scratches can cause failure at a lower stress than calculated.",
     "疲労の値は、試験の値ではなく、引張強さから推定した値です。": "The fatigue values are not test results. They are estimated from the tensile strength.",
 
-    # 1から4の見出しと、説明（app.py）
-    "### 1　断面 <small>から、梁の曲がりにくさを計算する</small>": "### 1. Cross-section <small>sets how hard the beam is to bend</small>",
-    "### 2　支え方と力 <small>から、梁を曲げようとする力を計算する</small>": "### 2. Supports and force <small>set the bending moment on the beam</small>",
-    "### 3　一発破壊 <small>1回だけ力をかけて、壊れないかを計算する</small>": "### 3. Static failure <small>does it break under a single load?</small>",
-    "### 4　疲労破壊 <small>くり返し力をかけて、壊れないかを計算する</small>": "### 4. Fatigue failure <small>does it break under repeated loads?</small>",
-    "<small>大きくたわむ（大変形）と、計算と実物がずれます。たわみの目安は長さの1/10まで、両端固定梁では断面の高さの半分までです（超えると、応力が計算より大きくなる）。</small>":
-        "<small>With a large deflection, the results differ from reality. As a guide, keep the deflection within 1/10 of the length, or within half the section height for a fixed-fixed beam (beyond that, the actual stress is higher than calculated).</small>",
-    "<small>目標は、割れないことだけでなく、曲がったまま戻らなくなることも防げる大きさにします。</small>":
-        "<small>Set the target high enough to prevent not only breaking, but also staying bent.</small>",
-    "<small>a と b は、くり返しの試験から求めた線（S-N曲線）の、高さと傾きです。材料と、力のかけ方で変わります。</small>":
-        "<small>a and b are the height and slope of the line (S-N curve) found by fatigue tests. They depend on the material and the direction of the force.</small>",
+    # 1から4の見出し（app.py）
+    "### 1　断面": "### 1. Section",
+    "### 2　支え方と力": "### 2. Supports and force",
+    "### 3　一発破壊": "### 3. Static failure",
+    "### 4　疲労破壊": "### 4. Fatigue failure",
 
     # 形と、力のかけ方ごとの注意（formulas.py）
     "<small><1></small>": "<small><1></small>",
@@ -121,17 +105,18 @@ ENGLISH = {
     "I字形": "I-shape",
     "H字形": "H-shape",
     "コの字形": "C-shape",
-    "片持ち梁<small>片方を固定、先端に力</small>": "Cantilever<small>Force at the tip</small>",
-    "両端単純支持梁<small>載せるだけ、中央に力</small>": "Simply supported<small>Force at the center</small>",
-    "両端固定梁<small>両端を固定、中央に力</small>": "Fixed-fixed<small>Force at the center</small>",
-    "片持ち梁<small>片方を固定、全体に力</small>": "Cantilever<small>Force on the whole beam</small>",
-    "両端単純支持梁<small>載せるだけ、全体に力</small>": "Simply supported<small>Force on the whole beam</small>",
-    "両端固定梁<small>両端を固定、全体に力</small>": "Fixed-fixed<small>Force on the whole beam</small>",
-    "片側だけに力をかける（片振り）": "Force in one direction only (zero-to-max)",
-    "反対側にも、同じだけ力をかける（両振り。往復で1回と数える）": "Equal force in both directions (fully reversed; back and forth counts as one cycle)",
+    "片持ち梁<small>先端に力</small>": "Cantilever<small>Load at tip</small>",
+    "両端単純支持梁<small>中央に力</small>": "Simply supported<small>Load at center</small>",
+    "両端固定梁<small>中央に力</small>": "Fixed-fixed<small>Load at center</small>",
+    "片持ち梁<small>全体に力</small>": "Cantilever<small>Distributed load</small>",
+    "両端単純支持梁<small>全体に力</small>": "Simply supported<small>Distributed load</small>",
+    "両端固定梁<small>全体に力</small>": "Fixed-fixed<small>Distributed load</small>",
+    "押して離す（片振り）": "One way (zero-to-max)",
+    "反対側にも押す（両振り）": "Both ways (fully reversed)",
+    "回数は、往復で1回と数えます。": "Back and forth counts as one cycle.",
     "求める": "Solve",
     "[万回]": "[million cycles]",
-    "の目標": "(target)",
+    "安全率の目標": "Target",
     "以上": "or more",
     "以下": "or less",
 
@@ -207,24 +192,54 @@ ENGLISH = {
         "The calculation shows that it lasts <1>, but there is not enough margin for material variation and the difference between calculation and reality.",
     "<1>くり返しても、壊れない計算です。たわみが大きすぎないかと、くり返した後に元の形へ戻るかは、別に確かめてください。":
         "The calculation shows that it lasts <1>. Check separately that the deflection is not too large, and that the part returns to its original shape after repeated use.",
-    "<1>（目標 <2> 以上）": "<1> (target: <2> or more)",
+    "目標 <1>": "Target <1>",
+    "求めた値：": "Solved: ",
     "、": ", ",
 
-    # 入力の間違いの知らせ（app.py、advice.py、solver.py）
-    "## 入力を確かめてください": "## Please check your input",
+    "**⚠ 計算と実物の差が、大きくなります**": "**⚠ The results will differ more from reality**",
+    "たわみが、断面の高さの半分（<1>）より大きい": "The deflection is more than half the section height (<1>)",
+    "たわみが、長さの1/10（<1>）より大きい": "The deflection is more than 1/10 of the length (<1>)",
+    "長さが、断面の高さの<1>倍（<2>）より短い": "The length is less than <1> times the section height (<2>)",
+    "繰り返し回数が、1万回から100万回の範囲の外にある": "The number of cycles is outside the range of 10,000 to 1,000,000",
+
+    # 入力の間違いの知らせ（app.py、advice.py）
+    "# △ 入力を直してください": "# ⚠ Please correct the input",
     "「<1>」には、数字だけを書いてください（例：0.7）。": "Enter only a number in \"<1>\" (for example, 0.7).",
     "「<1>」には、0 より大きい数字を書いてください。": "Enter a number greater than 0 in \"<1>\".",
-    "「求める」のチェックは、1つか2つにしてください（いまは<1>個です）。": "Check \"Solve\" for one or two values (now: <1>).",
+    "「<1>」の数字が、<2>。けたを見直してください。": "The number in \"<1>\" is <2>. Check the number of digits.",
+    "小さすぎます": "too small",
+    "大きすぎます": "too large",
+    "「求める」が、1つも付いていません。知りたい値に付けてください。ふつうは「押す力」か「押した所のたわみ」に付けます（片方を決めると、もう片方が決まるため）。":
+        "\"Solve\" is not checked for any value. Check it for the value you want. Usually this is \"Force\" or \"Deflection at the load\" (one of them decides the other).",
+    "「求める」は、2つまでです。いま、<1>に付いています。どれかを外してください。": "You can check \"Solve\" for up to two values. Now it is checked for <1>. Uncheck one of them.",
     "数字が大きすぎるか、小さすぎて、計算できません。けたを見直してください。": "The numbers are too large or too small to calculate. Check the number of digits.",
-    "<1>より小さくなるように、数字を見直してください。": "Check the numbers: <1>.",
-    "穴の幅が、断面の幅": "the hole width must be smaller than the section width",
-    "穴の高さが、断面の高さ": "the hole height must be smaller than the section height",
-    "穴の直径が、断面の直径": "the hole diameter must be smaller than the section diameter",
-    "狭い方の幅が、断面の幅": "the narrow width must be smaller than the section width",
-    "横の板（<1>枚）の厚みの合計が、断面の高さ": "the total flange thickness (<1> plate(s)) must be smaller than the section height",
-    "縦の板（<1>枚）の厚みの合計が、断面の幅": "the total web thickness (<1> plate(s)) must be smaller than the section width",
-    "答えが見つかりません。0 や実現できない数値が無いか、知りたい値の選び方がそれでよいかを見直してください":
-        "No answer was found. Check for values that are 0 or impossible, and check that you chose the right values to solve for.",
+    "<1> <2> [mm] を、<3> <4> [mm] より小さくしてください。": "Make the <1> (<2> [mm]) smaller than the <3> (<4> [mm]).",
+    "穴の幅": "hole width",
+    "穴の高さ": "hole height",
+    "穴の直径": "hole diameter",
+    "横の板（<1>枚）の厚みの合計": "total flange thickness (<1> plate(s))",
+    "縦の板（<1>枚）の厚みの合計": "total web thickness (<1> plate(s))",
+
+    # 計算できないときの、理由と、計算できる組み合わせ（app.py と trouble.py）
+    "# △ 計算できません": "# ⚠ No answer",
+    "理由と、計算できる組み合わせを調べて、下に出します（数秒かかることがあります）。": "Looking for the reason and for combinations that work. They will appear below (this can take a few seconds).",
+    "**理由**：<1>": "**Why**: <1>",
+    "力とたわみの、両方に数字が入っています。今の寸法で <1> たわませるには、<2> の力が要るので、「押す力」の欄の <3> と合いません。「押す力」か「押した所のたわみ」の、どちらかに「求める」を付けてください。":
+        "Both the force and the deflection are entered. With these dimensions, a deflection of <1> needs a force of <2>, which does not match the <3> entered for \"Force\". Check \"Solve\" for either \"Force\" or \"Deflection at the load\".",
+    "「<1>」をどう変えても、<2> たわませるのに必要な力は、<3>。「押す力」の欄の <4> と合いません。":
+        "However \"<1>\" is changed, the force needed for a deflection of <2> is <3>. This does not match the <4> entered for \"Force\".",
+    "<1> より小さくなりません": "never less than <1>",
+    "<1> より大きくなりません": "never more than <1>",
+    "「<1>」をどう変えても、ほかの欄の数字に合いません。": "No value of \"<1>\" fits the other numbers.",
+    "<1>、安全率は、S が <2>、S_f が <3> で、いつも目標以上です。ちょうど目標になる値は無いので、「求める」を外して、好きな数字を入れてください。":
+        "<1>, S is <2> and S_f is <3>, so the targets are always met. No value gives exactly the target, so uncheck \"Solve\" and enter any number you like.",
+    "<1>、安全率は、S が <2>、S_f が <3> にしかならず、目標（S は <4> 以上、S_f は <5> 以上）に届きません。":
+        "<1>, S is only <2> and S_f is only <3>. The targets (S: <4> or more, S_f: <5> or more) are not met.",
+    "「<1>」が <2> くらいのときしか、ほかの欄の数字に合いません。そのとき": "\"<1>\" fits the other numbers only at about <2>. There",
+    "「<1>」を <2> から <3> まで変えても": "Even if \"<1>\" is changed from <2> to <3>",
+    "### こうすると、計算できます": "### Combinations that work",
+    "| 「求める」の付け替え | 答え |": "| Move \"Solve\" | Answer |",
+    "| <1> → <2> | <3> |": "| <1> → <2> | <3> |",
 
     # 直し方（app.py と formulas.py）
     "### 変えてよい範囲（どれか1つを変えるとき）": "### Allowable range (when changing only one of these)",
@@ -241,12 +256,24 @@ ENGLISH = {
     "断面係数 $Z$ は、厚くすると大きく増えるので、**厚くする**のが、一番応力を下げやすい方法です。短くしても、応力は下がります。":
         "The section modulus $Z$ grows quickly with thickness, so **making the beam thicker** is the easiest way to lower the stress. Making it shorter also lowers the stress.",
 
-    # グラフを選ぶボタン（app.py）
-    "梁の図と、かかる力": "Beam and forces",
-    "寸法を変えたときの安全率": "Safety factor by dimension",
-    "修正グッドマン線図": "Modified Goodman diagram",
-    "S-N曲線": "S-N curve",
-    "計算した値": "Calculated values",
+    "1つだけを変えても、目標は満たせません。2つ以上を変えるか、材料を替えてください。": "Changing only one value cannot meet the targets. Change two or more, or choose another material.",
+
+    # くわしく見る所の、ボタンと、見方（app.py）
+    "### くわしく見る（選ぶと、下に出ます）": "### Details (shown below)",
+    "なし": "None",
+    "寸法を変えると": "Change a dimension",
+    "くり返しに耐えるか": "Does it last?",
+    "何回で壊れるか": "Cycles to failure",
+    "力のかかり方": "Forces",
+    "計算の式": "Formulas",
+    "計算した値": "All values",
+    "寸法を1つだけ変えると、安全率がどう変わるかを見ます。**灰色の縦の線が、今の寸法**です。": "Shows how the safety factors change when only one dimension changes. **The gray vertical line is the current size.**",
+    "**橙の丸（この梁）が、薄い青の範囲の中**にあれば、決めた回数までくり返しても、壊れません。": "**If the orange dot (this beam) is inside the light blue area**, the beam lasts for the number of cycles you entered.",
+    "青い線は、その回数で壊れる境目です。**橙の丸（この梁）が、青い線より下**にあれば、決めた回数までくり返しても、壊れません。": "The blue line is the breaking limit at each number of cycles. **If the orange dot (this beam) is below the blue line**, the beam lasts for the number of cycles you entered.",
+    "梁のどこに、大きな力がかかるかを見ます。**橙の点の所が、一番強く曲げられる所**です。": "Shows where the beam is loaded most. **The orange dot is where it is bent most strongly.**",
+    "上の欄の数字から、安全率がどう計算されるかを、1 から 4 の順に並べたものです。": "Shows how the safety factors are calculated from the numbers above, in the order 1 to 4.",
+    "「<1>」は、ほかの欄の数字に合わせて決まるので、変えられません。ほかの所を選んでください。": "\"<1>\" is decided by the other numbers, so it cannot be changed here. Choose another one.",
+    "計算の途中の値も含めた、全部の値です。": "All the values, including the intermediate ones.",
     "変える所：": "Change:",
 
     # 梁の図と、かかる力のグラフ（plots.py）
@@ -289,6 +316,11 @@ ENGLISH = {
     "この梁の応力振幅（<1>の所）": "Stress amplitude in this beam (at <1>)",
     "繰り返し回数 [回]": "Number of cycles",
     "1千": "10³", "1万": "10⁴", "10万": "10⁵", "100万": "10⁶", "1千万": "10⁷", "1億": "10⁸", "10億": "10⁹", "100億": "10¹⁰", "1千億": "10¹¹", "1兆": "10¹²",
+
+    # いろいろな文の一部になる、短い形（長い文に先に合わないように、最後に置く）
+    "<1> から <2>": "<1> to <2>",
+    "- <1>": "- <1>",
+    "「<1>」": "\"<1>\"",
 }
 
 # <1> などの入った文を、「<1> の所には、どんな文字が入ってもよい」という形（正規表現）に直しておく：[[文の形, 英語の文], …]

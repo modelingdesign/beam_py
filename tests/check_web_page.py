@@ -21,14 +21,16 @@ with playwright.sync_api.sync_playwright() as browser_tools:
     page.goto("http://localhost:8765/")
     page.get_by_text("準備中です").wait_for()                                     # 準備中の案内が出るまで待つ
     page.get_by_text("準備中です").wait_for(state="hidden", timeout=180000)       # Python の準備ができて、案内が消えるまで待つ（長くて180秒）
-    height_input = page.locator(".inputs input").nth(1)                           # 2つ目の欄（断面の高さ）
+    height_input = page.locator(".field", has_text="断面の高さ").locator("input")
     height_input.fill("0.47")                                                     # 最初の値の 0.9 より薄くすると、壊れなくなる（ボタンの設計例の2節）
     height_input.press("Enter")
     page.get_by_text("○ 壊れません").wait_for()
     # 計算が終わるのを待たずに、4つの欄を続けて変える（前に、先に打った数字が捨てられて、画面の数字と計算が食い違ったことがあった）
-    for input_number, typed_text in [[0, "6"], [1, "0.7"], [3, "18"], [4, "0.9"]]:    # 断面の幅、断面の高さ、梁の長さ、たわみの欄（2番は弾性率）
-        page.locator(".inputs input").nth(input_number).fill(typed_text)
+    for input_name, typed_text in [["断面の幅", "6"], ["断面の高さ", "0.7"], ["梁の長さ", "18"], ["押した所のたわみ", "0.9"]]:
+        page.locator(".field", has_text=input_name).locator("input").fill(typed_text)
     page.locator(".answer", has_text="0.1826").wait_for()                         # 4つとも計算に入ると、押す力は 0.1826 [N] になる
+    page.locator(".field", has_text="断面の幅").get_by_role("checkbox").click()   # 幅を求めようとすると、答えが無いので、理由と、計算できる組み合わせが出る
+    page.get_by_role("heading", name="こうすると、計算できます").wait_for()
     page.goto("http://localhost:8765/?lang=en")                                   # 英語の画面
     page.get_by_text("Getting ready").wait_for(state="hidden", timeout=180000)
     page.get_by_text("✗ Will break").wait_for()
