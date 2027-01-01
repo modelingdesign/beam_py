@@ -34,11 +34,12 @@ jobs:
           python-version: "3.13"
 
       - name: 必要なライブラリと、確かめるためのブラウザを入れる
-        # marimo は、版が変わると画面の見た目が崩れることがあるので、確かめた版に決めておく
-        # uv は、marimo が tawami をページに入れるときに使う道具。playwright は、ブラウザを自動で操作する道具
+        # marimo は、版が変わると画面の見た目が崩れることがあるので、確かめた版に決めておく（版を上げるときは、下の v314.0.0 も見直す）
+        # uv は、marimo が tawami をページに入れるときに使う道具。playwright は、ブラウザを自動で操作する道具。zip と unzip は、ファイルを圧縮し直す道具
         run: |
           pip install -r requirements.txt marimo==0.26.1 uv playwright
           playwright install --with-deps chromium
+          sudo apt-get install -y zip unzip
 
       - name: テストをする
         run: python -m pytest
@@ -46,9 +47,19 @@ jobs:
       - name: 操作画面を、ブラウザだけで動くページに書き出す
         # app.py を tawami フォルダの外に写すのは、中に置いたままだと import tawami が動かない形になるため
         # --offline：Python とライブラリもページに入れて、ほかのサイトに頼らずに動くようにする
+        # --pyodide-index-url：ブラウザの中で動く Python（Pyodide）は、先に翻訳してあって、始まるのが速い方（pyc）を使う。v314.0.0 は、marimo 0.26.1 に合う版
         run: |
           cp tawami/screen/app.py tawami/screen/app.css .
-          marimo export html-wasm app.py --output web_page --mode run --no-show-code --offline
+          marimo export html-wasm app.py --output web_page --mode run --no-show-code --offline --pyodide-index-url https://cdn.jsdelivr.net/pyodide/v314.0.0/pyc/
+
+      - name: 早く使えるようになるように、ページのファイルを小さくする
+        # 1行目：plotly から、使わない JavaScript を除く（グラフを描く JavaScript は、marimo が別に持っている）
+        # 2行目から：圧縮されていない Python の標準ライブラリを、いったん取り出し、圧縮し直したものに置き換える
+        run: |
+          zip -q -d web_page/packages/*/plotly-*.whl '*.js'
+          unzip -q web_page/pyodide/python_stdlib.zip -d standard_library
+          (cd standard_library && zip -q -r ../python_stdlib.zip .)
+          mv python_stdlib.zip web_page/pyodide/
 
       - name: 準備中の案内を入れて、検索で見つかりやすいように、ページの言語と説明を日本語に直す
         # sed は、ファイルの中の文字を置き換える命令（/<body/r ファイル：<body がある行の次に、ファイルの中身を入れる）
