@@ -25,12 +25,15 @@ UNKNOWN_ORDER = ["F", "delta", "E", "w_in", "w", "h_in", "h", "d_in", "d", "l", 
 def calculate_design(design, S, S_f):
     """design の内容で計算して、結果の表を返す（S と S_f には、安全率の数値か、unknown2、unknown3 を書く）"""
     sizes = {size_name: design[size_name] for size_name in design["size_names"]}    # 断面の寸法だけを取り出す（例：{"w": 5, "h": 0.7}）
-    table, answer_names = calculate_beam(
-        design["section"](**sizes),                          # 例：rectangle(w=5, h=0.7)（**：辞書の中身を、w=5, h=0.7 の形に直して渡す）
-        design["support"](E=design["E"], l=design["l"], delta=design["delta"], F=design["F"]),
-        bending_stress(sigma_B=design["sigma_B"], S=S),
-        design["fatigue"](a=design["a"], b=design["b"], N=design["N"], S_f=S_f),
-    )
+    try:
+        table, answer_names = calculate_beam(
+            design["section"](**sizes),                      # 例：rectangle(w=5, h=0.7)（**：辞書の中身を、w=5, h=0.7 の形に直して渡す）
+            design["support"](E=design["E"], l=design["l"], delta=design["delta"], F=design["F"]),
+            bending_stress(sigma_B=design["sigma_B"], S=S),
+            design["fatigue"](a=design["a"], b=design["b"], N=design["N"], S_f=S_f),
+        )
+    except OverflowError:                                    # h**3 などが、計算できる桁数を超えたとき（from None：元の英語のエラーは出さない）
+        raise ValueError("数字が大きすぎるか、小さすぎて、計算できません。けたを見直してください。") from None
     return table
 
 
@@ -42,6 +45,13 @@ def solve_for_targets(design, target_S, target_S_f):
     return table
 
 
+def check_hole(values):
+    """穴が断面より大きければ、直し方の文を出して止める（values：{変数名: 数値} の辞書か、結果の表の「値」の列）"""
+    for hole_name, outside_name, meaning in [["w_in", "w", "幅"], ["h_in", "h", "高さ"], ["d_in", "d", "直径"]]:
+        if hole_name in values and outside_name in values and values[hole_name] >= values[outside_name]:
+            raise ValueError(f"穴の{meaning}が、断面の{meaning}より小さくなるように、数字を見直してください。")
+
+
 def solve_design(design, unknown_names, target_S, target_S_f):
     """知りたい値を求めて、[知りたい値が1つだけ残った design, 結果の表] を返す
 
@@ -50,18 +60,13 @@ def solve_design(design, unknown_names, target_S, target_S_f):
     """
     if len(unknown_names) == 1:
         design = {**design, unknown_names[0]: unknown1}                             # {**辞書, 名前: 値}：辞書を写して、1つだけ替える
-        return design, calculate_design(design, S=unknown2, S_f=unknown3)
-    first_name, second_name = unknown_names
-    table = solve_for_targets({**design, first_name: unknown1, second_name: unknown2}, target_S, target_S_f)
-    return {**design, first_name: unknown1, second_name: table.loc[second_name, "値"]}, table
-
-
-def size_problem(values):
-    """穴が断面より大きいときに、直し方の文を返す（問題が無ければ、空の文字を返す。values：{変数名: 数値} の辞書か、結果の表の「値」の列）"""
-    for hole_name, outside_name, meaning in [["w_in", "w", "幅"], ["h_in", "h", "高さ"], ["d_in", "d", "直径"]]:
-        if hole_name in values and outside_name in values and values[hole_name] >= values[outside_name]:
-            return f"穴の{meaning}を、断面の{meaning}より小さくしてください。"
-    return ""
+        table = calculate_design(design, S=unknown2, S_f=unknown3)
+    else:
+        first_name, second_name = unknown_names
+        table = solve_for_targets({**design, first_name: unknown1, second_name: unknown2}, target_S, target_S_f)
+        design = {**design, first_name: unknown1, second_name: table.loc[second_name, "値"]}
+    check_hole(table["値"])
+    return design, table
 
 
 def judge(design, table, target_S, target_S_f):
@@ -83,7 +88,7 @@ def judge(design, table, target_S, target_S_f):
         return ["warn", "△ 曲がったまま、戻らないおそれがあります", f"{count}くり返しても壊れない計算ですが、応力が大きいので、力を抜いても、元の形に戻らないおそれがあります。"]
     if S_f < target_S_f:
         return ["warn", "△ 余裕が足りません", f"{count}くり返しても壊れない計算ですが、材料のばらつきや、計算と実物の差を考えると、余裕が足りません。"]
-    return ["success", "○ 壊れません", f"{count}くり返しても、壊れない計算です。くり返すうちに、少しずつ曲がっていくことがあるので、試作品で確かめてください。"]
+    return ["success", "○ 壊れません", f"{count}くり返しても、壊れない計算です。たわみが大きすぎないかと、くり返した後に元の形へ戻るかは、別に確かめてください。"]
 
 
 def safer_direction(design, table, variable_name):
@@ -106,12 +111,11 @@ def round_safely(number, direction):
     return round(math.floor(number*10**digits)/10**digits, 10)       # floor：切り捨て
 
 
-def find_limits(design, target_S, target_S_f):
-    """値を1つだけ変えて、安全率の目標を2つとも満たすには、いくつにすればよいかを求める（design には、知りたい値が1つだけのものを渡す）
+def find_limits(design, table, target_S, target_S_f):
+    """値を1つだけ変えて、安全率の目標を2つとも満たすには、いくつにすればよいかを求める（design と table には、solve_design が返したものを渡す）
 
     [変数名, 限界の値, 向き, 限界の値で計算した表] のリストを返す（例：["l", 20.5, "以上", 表] は、梁の長さを 20.5 [mm] 以上にする、という意味）
     """
-    table = calculate_design(design, S=unknown2, S_f=unknown3)                          # 今の値で計算した表
     limits = []
     for variable_name in ["l", "h", "d", "w", "delta", "F"]:
         if variable_name not in design or design[variable_name] == unknown1:            # 選んだ断面に無い寸法と、ほかの値に合わせて決まる値は、飛ばす
@@ -123,10 +127,10 @@ def find_limits(design, target_S, target_S_f):
             limit_table = solve_for_targets({**design, variable_name: unknown2}, target_S, target_S_f)
             limit = round_safely(limit_table.loc[variable_name, "値"], direction)
             rounded_table = calculate_design({**design, variable_name: limit}, S=unknown2, S_f=unknown3)    # 丸めた値で、計算し直す
-        except ValueError:                                                              # どう変えても目標に届かないなら、次の値へ進む
+            check_hole(rounded_table["値"])
+        except ValueError:                                                              # どう変えても目標に届かないか、穴の方が大きくなるなら、次の値へ進む
             continue
-        if size_problem(rounded_table["値"]) == "":                                     # 穴より小さい断面になる答えは、使わない
-            limits.append([variable_name, limit, direction, rounded_table])
+        limits.append([variable_name, limit, direction, rounded_table])
     return limits
 
 
@@ -142,8 +146,8 @@ def calculate_dimension_range(design, variable_name, limits):
         changed_design = {**design, variable_name: smallest + (largest - smallest)*step/12}
         try:
             table = calculate_design(changed_design, S=unknown2, S_f=unknown3)
-        except ValueError:                                                   # 答えが無い寸法（穴の方が大きいなど）は、飛ばす
+            check_hole(table["値"])
+        except ValueError:                                                   # 答えが無い寸法や、穴の方が大きくなる寸法は、飛ばす
             continue
-        if size_problem(table["値"]) == "":
-            tables.append(table)
+        tables.append(table)
     return tables

@@ -48,7 +48,8 @@ def test_breaking_count():
 
 def test_limits_of_example():
     """直し方の値が、解説の1.4節の値（高さは 0.3777 [mm]）を、安全な方へ丸めたものになるか"""
-    limits = advice.find_limits(EXAMPLE, target_S=2, target_S_f=1.5)
+    table = advice.calculate_design(EXAMPLE, S=unknown2, S_f=unknown3)
+    limits = advice.find_limits(EXAMPLE, table, target_S=2, target_S_f=1.5)
     assert [limit[:3] for limit in limits] == [["l", 20.5, "以上"], ["h", 0.377, "以下"], ["delta", 1.07, "以下"]]
 
 
@@ -81,6 +82,8 @@ def test_impossible_unknowns():
     for unknown_names in [["N"], ["sigma_B"], ["F", "w"]]:                                          # 例：たわみが決まっていると、幅と力は、1組に決まらない
         with pytest.raises(ValueError):
             advice.solve_design({**EXAMPLE, "F": 1}, unknown_names, target_S=2, target_S_f=1.5)
+    with pytest.raises(ValueError, match="けた"):                                                   # けたの多すぎる数字でも、画面に出せる文で止まる
+        advice.solve_design({**EXAMPLE, "h": 1e300}, ["F"], target_S=2, target_S_f=1.5)
 
 
 def test_all_limits_meet_targets():
@@ -101,7 +104,8 @@ def test_all_limits_meet_targets():
     for section, sizes in sections:
         for support, fatigue, load, target_S in conditions:
             design = {**EXAMPLE, "section": section, "size_names": list(sizes), **sizes, "support": support, "fatigue": fatigue, **load}
-            limits = advice.find_limits(design, target_S, target_S_f=1.5)
+            table = advice.calculate_design(design, S=unknown2, S_f=unknown3)
+            limits = advice.find_limits(design, table, target_S, target_S_f=1.5)
             assert len(limits) >= 2                                                                 # 長さと、決まっている値は、どの条件でも直し方がある
             for variable_name, limit, direction, table in limits:
                 assert table.loc[variable_name, "値"] == limit                                      # 丸めた値で、計算し直しているか
@@ -116,18 +120,21 @@ def test_round_safely():
     assert advice.round_safely(12345, "以上") == 12400
 
 
-def test_size_problem():
-    """穴が断面より大きいときだけ、直し方の文を返すか"""
-    assert advice.size_problem({"w": 5, "h": 0.7}) == ""
-    assert advice.size_problem({"d": 2, "d_in": 1}) == ""
-    assert advice.size_problem({"d_in": 3}) == ""                                                   # 断面の直径が、まだ決まっていないとき
-    assert "直径" in advice.size_problem({"d": 2, "d_in": 2})
-    assert "高さ" in advice.size_problem({"w": 5, "h": 2, "w_in": 3, "h_in": 2.5})
+def test_check_hole():
+    """穴が断面より大きいときだけ、直し方の文を出して止まるか"""
+    advice.check_hole({"w": 5, "h": 0.7})
+    advice.check_hole({"d": 2, "d_in": 1})
+    advice.check_hole({"d_in": 3})                                                                  # 断面の直径が、まだ決まっていないとき
+    with pytest.raises(ValueError, match="直径"):                                                   # match：エラーの文に、この言葉が入っているか
+        advice.check_hole({"d": 2, "d_in": 2})
+    with pytest.raises(ValueError, match="高さ"):
+        advice.check_hole({"w": 5, "h": 2, "w_in": 3, "h_in": 2.5})
 
 
 def test_dimension_range():
     """グラフに使う表が、今の値と、目標を満たす限界の値の、両方を含む範囲で計算されるか"""
-    limits = advice.find_limits(EXAMPLE, target_S=2, target_S_f=1.5)
+    table = advice.calculate_design(EXAMPLE, S=unknown2, S_f=unknown3)
+    limits = advice.find_limits(EXAMPLE, table, target_S=2, target_S_f=1.5)
     heights = [table.loc["h", "値"] for table in advice.calculate_dimension_range(EXAMPLE, "h", limits)]
     assert min(heights) < 0.377 and max(heights) > 0.7
     hollow = {**EXAMPLE, "section": tawami.hollow_circle, "size_names": ["d", "d_in"], "d": 2, "d_in": 1.9}

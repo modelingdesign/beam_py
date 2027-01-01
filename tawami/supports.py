@@ -35,6 +35,7 @@ def fixed_fixed(E, l, delta, F):
       |<----- l ----->|
     F = 192*E*I*delta / l^3
     M = F*l / 8
+    （delta が断面の高さの半分を超えると、実際の応力は、この計算より大きくなる。解説の3.4節）
     """
     equations = [sympy.Eq(F, 192*E*I*delta/l**3),              # 押す力とたわみの関係
                  sympy.Eq(M, F*l/8)]                           # 曲げモーメント（両端と中央で最大）

@@ -78,6 +78,6 @@ def test_target_text():
 
 def test_number_text():
     """大きい数や小さい数が、1.83e+06 のような書き方にならないか"""
-    assert formulas.number_text(1830000, digits=3) == "1830000"
-    assert formulas.number_text(0.09177, digits=4) == "0.09177"
-    assert formulas.number_text(2.0, digits=4) == "2"
+    assert formulas.number_text(1830000) == "1830000"
+    assert formulas.number_text(0.09177) == "0.09177"
+    assert formulas.number_text(2.0) == "2"

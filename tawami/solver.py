@@ -24,7 +24,7 @@ def solve_equations(equations):
         with SOLVING_LOCK:                                       # 1つずつ解く（操作画面を2つ開いて、nsolve が同時に動くと、計算の桁数の設定が混ざって、終わらなくなることがある）
             return sympy.nsolve(zero_equations, list(symbols), start_powers, dict=True)[0]   # dict=True：答えを辞書で受け取る
     except Exception:                                            # 答えが見つからなければ止める（from None：元の英語のエラーは出さない）
-        raise ValueError("答えが見つかりません。0 や実現できない数値が無いか、unknown にする変数がそれでよいかを見直してください") from None
+        raise ValueError("答えが見つかりません。0 や実現できない数値が無いか、知りたい値の選び方がそれでよいかを見直してください") from None
 
 
 def calculate_beam(*parts):                                      # *parts：rectangle(…) などを、いくつ渡しても、まとめて parts に入る

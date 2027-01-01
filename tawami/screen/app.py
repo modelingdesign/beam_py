@@ -76,7 +76,7 @@ def screen_number(variable_name, table):
     number = table.loc[variable_name, "値"]
     if variable_name == "N":
         number = number/10000                                                           # [回] を [万回] に直す
-    return formulas.number_text(number, digits=4)
+    return formulas.number_text(number)
 
 
 @app.function
@@ -122,12 +122,6 @@ def show_formulas(formula_list, table, targets):
         lines.append(f"**{meaning}** <small>{explanation}</small><br>{formula}")
     formulas_html = marimo.md("\n\n".join(lines)).text                       # 1つずつ段落に分けて、数式を画面に出せる形（HTML）に直す
     return marimo.Html(f'<div class="calculation">{formulas_html}</div>')
-
-
-@app.function
-def value_text(variable_name, table):
-    """計算した表から値を1つ取り出して、単位の付いた文字にする（例：20.5 [mm]）"""
-    return f"{formulas.number_text(table.loc[variable_name, '値'], digits=3)} {VARIABLE_INFO[variable_name][0]}"
 
 
 @app.function
@@ -178,7 +172,7 @@ def _(material_choice, use_choice):
 
 @app.cell
 def calculation(checks, load_inputs, material_inputs, section_tabs, size_inputs, support_tabs, use_choice):
-    # 欄の値を集めて、計算する。読めない値があれば、problem に直し方の文を入れて、下のセルに渡す
+    # 欄の値を集めて、計算する。読めない値や、答えの無い組み合わせがあれば、problem に直し方の文を入れて、下のセルに渡す
     section, first_sizes = SECTIONS[section_tabs.value]
     unknown_names = checked_names(checks, section_tabs.value)                          # 知りたい値の変数名（例：["F", "h"]）
     problem, design, targets, table, limits = "", None, None, None, None
@@ -192,20 +186,12 @@ def calculation(checks, load_inputs, material_inputs, section_tabs, size_inputs,
         if "N" in numbers:
             numbers["N"] = 10000*numbers["N"]                                          # 画面では [万回] なので、[回] に直す
         targets = {"S": numbers["S"], "S_f": numbers["S_f"]}
-        problem = advice.size_problem(numbers)
-    except ValueError as error:
-        problem = f"{error}"
-    if problem == "":
+        advice.check_hole(numbers)
         design = {"section": section, "size_names": list(first_sizes), "support": SUPPORTS[support_tabs.value], "fatigue": FATIGUES[use_choice.value], **numbers}    # 辞書の形の説明は、advice.py の最初にある
-        try:
-            design, solved_table = advice.solve_design(design, unknown_names, targets["S"], targets["S_f"])
-            limits = advice.find_limits(design, targets["S"], targets["S_f"])
-            if advice.size_problem(solved_table["値"]) != "":
-                problem = "求めた答えでは、穴が断面より大きくなってしまいます。穴の寸法か、ほかの数字を見直してください。"
-        except (ValueError, OverflowError):                                            # 決められない組み合わせか、数字が極端に大きいか小さい
-            problem = "この組み合わせでは、答えを求められません。「求める」を付ける値か、数字を見直してください（例：押す力だけ、断面の高さと押す力、断面の幅だけ）。"
-        if problem == "":
-            table = solved_table
+        design, table = advice.solve_design(design, unknown_names, targets["S"], targets["S_f"])
+        limits = advice.find_limits(design, table, targets["S"], targets["S_f"])
+    except ValueError as error:                                                        # 上の raise や、呼んだ関数が出した、直し方の文
+        problem = f"{error}"
     return design, limits, problem, table, targets, unknown_names
 
 
@@ -223,6 +209,7 @@ def _(checks, load_inputs, material_choice, material_inputs, section_tabs, size_
     support_block = marimo.vstack([
         marimo.md("### 2　支え方と力 <small>から、梁を曲げようとする力を計算する</small>"), support_tabs,
         show_inputs(["E", "l", "delta", "F"], inputs, checks, table),
+        marimo.md("<small>大きくたわむ（大変形）と、計算と実物がずれます。たわみの目安は長さの1/10まで、両端固定梁では断面の高さの半分までです（超えると、応力が計算より大きくなる）。</small>"),
         show_formulas([[load_name, support_formulas[load_name]], ["M", support_formulas["M"]]], table, targets),
     ])
     strength_block = marimo.vstack([
@@ -269,7 +256,7 @@ def _(color, limits, unknown_names):
         advice_title = "直し方（どれか1つを変える）"
     advice_lines = [f"| 変える所 | 目標を満たす値 | そのときの{VARIABLE_INFO[solved_name][1]} |", "| :-- | :-- | :-- |"]
     for _variable_name, _limit, _direction, _limit_table in limits:    # 表を、1行ずつ書く
-        advice_lines.append(f"| {VARIABLE_INFO[_variable_name][1]} | **{value_text(_variable_name, _limit_table)} {_direction}** | {value_text(solved_name, _limit_table)} |")
+        advice_lines.append(f"| {VARIABLE_INFO[_variable_name][1]} | **{screen_number(_variable_name, _limit_table)} {screen_unit(_variable_name)} {_direction}** | {screen_number(solved_name, _limit_table)} {screen_unit(solved_name)} |")
     advice_table = "\n".join(advice_lines)                             # 行と行の間に改行を入れて、1つの文字にまとめる
     marimo.vstack([marimo.md(f"### {advice_title}\n\n{advice_table}"), marimo.md(formulas.REASONS.get(solved_name, ""))])    # get：理由の文が無いときは、空の文字にする
     return
@@ -327,8 +314,14 @@ def _(design, dimension_choice, graph_tabs, limits, problem, table, targets):
 def _():
     marimo.md("""
     ---
-    計算結果は目安です。角に集まる応力や、温度の影響は、計算に入っていません。
-    疲労の計算は、くり返す回数が1万回から100万回くらいの範囲を外れると、誤差が大きくなります。最後は、試作品で確かめてください。
+    **「壊れません」と出ても、次のことは計算に入っていないので、別に確かめてください。**
+
+    - **たわみの大きさ**：たわみが大きすぎて、使いにくくないか。
+    - **短い梁**：長さが断面の高さの10倍より短いと、計算と実物の差が大きくなります。
+    - **弱くなる原因**：角や傷、寸法のばらつき、温度、薬品、力をかけたままにすること。どれも、計算より早く壊れる原因になります。
+    - **くり返す回数**：1万回から100万回くらいの範囲を外れると、計算の誤差が大きくなります。
+
+    計算結果は目安です。最後は、試作品で確かめてください。人のけがや事故につながる部品は、この計算だけで決めないでください。
 
     - 計算の考え方と、材料の値の出典：[解説](https://github.com/modelingdesign/tawami/blob/main/docs/1_overview.md)
     - 使用例：[ボタンの板バネ](https://github.com/modelingdesign/tawami/blob/main/docs/8_button_example.md)、[棚板](https://github.com/modelingdesign/tawami/blob/main/docs/9_shelf_example.md)
