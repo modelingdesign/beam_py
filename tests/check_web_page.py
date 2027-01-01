@@ -14,7 +14,7 @@ page_sender = functools.partial(http.server.SimpleHTTPRequestHandler, directory=
 server = http.server.ThreadingHTTPServer(("localhost", 8765), page_sender)
 threading.Thread(target=server.serve_forever, daemon=True).start()                              # daemon=True：確かめ終わったら、サーバーも終わる
 
-# 2. ブラウザで開いて、数字を1つ変える。英語の画面も開く。待っても思ったとおりにならないときは、エラーで止まる
+# 2. ブラウザで開いて、数字を1つ変える。英語の画面と、解説も開く。待っても思ったとおりにならないときは、エラーで止まる
 with playwright.sync_api.sync_playwright() as browser_tools:
     browser = browser_tools.chromium.launch()
     page = browser.new_page()
@@ -22,11 +22,15 @@ with playwright.sync_api.sync_playwright() as browser_tools:
     page.get_by_text("準備中です").wait_for()                                     # 準備中の案内が出るまで待つ
     page.get_by_text("準備中です").wait_for(state="hidden", timeout=180000)       # Python の準備ができて、案内が消えるまで待つ（長くて180秒）
     height_input = page.locator(".inputs input").nth(1)                           # 2つ目の欄（断面の高さ）
-    height_input.fill("0.47")                                                     # 最初の値の 0.9 より薄くすると、壊れなくなる（解説の8.4節）
+    height_input.fill("0.47")                                                     # 最初の値の 0.9 より薄くすると、壊れなくなる（ボタンの設計例の4節）
     height_input.press("Enter")
     page.get_by_text("○ 壊れません").wait_for()
     page.goto("http://localhost:8765/?lang=en")                                   # 英語の画面
     page.get_by_text("Getting ready").wait_for(state="hidden", timeout=180000)
     page.get_by_text("✗ Will break").wait_for()
+    page.goto("http://localhost:8765/docs/theory/2_sections.html")                # 解説
+    page.get_by_role("heading", name="2. 断面", exact=True).wait_for()
+    assert page.locator(".arithmatex img").count() > 100                          # 数式が、絵に直っているか
+    assert "\\(" not in page.locator("article").inner_text()                      # \( で始まる数式が、文字のまま残っていないか
     browser.close()
 print("ページは、正しく動きました")

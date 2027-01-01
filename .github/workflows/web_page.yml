@@ -1,4 +1,4 @@
-# 操作画面を、Web ページ（https://modelingdesign.github.io/tawami/）として公開する手順
+# 操作画面と解説を、Web ページ（https://modelingdesign.github.io/tawami/ と、その中の docs/）として公開する手順
 #
 # main に取り込むたびに、GitHub が用意したコンピューターが、下の jobs（make と publish）の steps を、上から順に実行する。
 # どれかが失敗すると、そこで止まり、公開中のページは前のまま残る。結果は、リポジトリの Actions の画面で見られる。
@@ -33,8 +33,9 @@ jobs:
       - name: 必要なライブラリと、確かめるためのブラウザを入れる
         # marimo は、版が変わると画面の見た目が崩れることがあるので、確かめた版に決めておく（版を上げるときは、下の v314.0.0 も見直す）
         # uv は、marimo が tawami をページに入れるときに使う道具。playwright は、ブラウザを自動で操作する道具。zip と unzip は、ファイルを圧縮し直す道具
+        # zensical は、解説を Web ページに直す道具。ziamath は、数式を絵に直すライブラリ。どちらも、確かめた版に決めておく
         run: |
-          pip install -r requirements.txt marimo==0.26.1 uv playwright
+          pip install -r requirements.txt marimo==0.26.1 uv playwright zensical==0.1.8 ziamath==0.13
           playwright install --with-deps chromium
           sudo apt-get install -y zip unzip
 
@@ -64,6 +65,12 @@ jobs:
           sed -i '/<body/r tawami/screen/web_preparing.html' web_page/index.html
           sed -i 's|<html lang="en">|<html lang="ja">|' web_page/index.html
           sed -i 's|content="a marimo app"|content="梁（はり）の曲げ応力、たわみ、安全率、疲労を、ブラウザだけで計算できます。断面の高さや梁の長さも逆算できます。1DCAE の道具 tawami（たわみ）。"|' web_page/index.html
+
+      - name: 解説を、Web ページに直す
+        # 設定は zensical.toml にある。--strict：つながらないリンクなどがあれば、失敗にする
+        run: |
+          zensical build --strict
+          python docs/web/formulas_to_pictures.py web_page/docs
 
       - name: 書き出したページを開いて、本当に動くかを確かめる
         run: python tests/check_web_page.py web_page

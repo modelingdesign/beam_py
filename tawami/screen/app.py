@@ -37,7 +37,7 @@ with app.setup:    # ここで読み込んだものと、ここで決めた値�
             return english.to_english(text)
         return text
 
-    # 断面を選ぶボタン：{絵と名前: [断面の関数, {寸法の変数名: 欄に最初に入れておく値}]}（長方形の値と、下の LOADS の値は、解説の8.3節の例）
+    # 断面を選ぶボタン：{絵と名前: [断面の関数, {寸法の変数名: 欄に最初に入れておく値}]}（長方形の値と、下の LOADS の値は、docs/examples/button.md の3節の例）
     SECTIONS = {
         pictures.section_button(pictures.RECTANGLE, translate("長方形")): [tawami.rectangle, {"w": 3.4, "h": 0.9}],
         pictures.section_button(pictures.HOLLOW_RECTANGLE, translate("中空長方形")): [tawami.hollow_rectangle, {"w": 5, "h": 2, "w_in": 3, "h_in": 1}],
@@ -179,7 +179,7 @@ def _():
     caution = show_text("""
     **「壊れません」と出ても、次のことは計算に入っていないので、別に確かめてください。**
 
-    - **たわみの大きさ**：たわみが大きすぎて、使いにくくないか。
+    - **大きなたわみ**：たわみが長さの1/10（両端固定梁では、断面の高さの半分）より大きいと、計算と実物の差が大きくなります。
     - **短い梁**：長さが断面の高さの10倍より短いと、計算と実物の差が大きくなります。
     - **弱くなる原因**：角や傷、寸法のばらつき、温度、薬品、力をかけたままにすること。どれも、計算より早く壊れる原因になります。
     - **くり返す回数**：1万回から100万回くらいの範囲を外れると、計算の誤差が大きくなります。
@@ -371,8 +371,8 @@ def _(design, dimension_choice, graph_buttons, graph_tabs, limits, table, target
 def _():
     show_text("""
     ---
-    - 計算の考え方と、材料の値の出典：[解説](https://github.com/modelingdesign/tawami/blob/main/docs/1_overview.md)
-    - 使用例：[ボタンの板バネ](https://github.com/modelingdesign/tawami/blob/main/docs/8_button_example.md)、[棚板](https://github.com/modelingdesign/tawami/blob/main/docs/9_shelf_example.md)
+    - 計算の考え方と、材料の値の出典：[解説](https://modelingdesign.github.io/tawami/docs/)
+    - 設計例：[板バネ式ボタン](https://modelingdesign.github.io/tawami/docs/examples/button.html)、[棚板](https://modelingdesign.github.io/tawami/docs/examples/shelf.html)
     """)
     return
 

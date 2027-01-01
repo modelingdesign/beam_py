@@ -1,0 +1,51 @@
+# 解説（docs/ の文章）を、Web ページに直す道具（zensical）の設定。使い方は docs/program/web_page.md に書いてある
+[project]
+site_name = "tawami の解説"
+site_description = "梁（はり）の曲げ応力、たわみ、安全率、疲労の計算の考え方と、設計例、プログラムの解説"
+site_url = "https://modelingdesign.github.io/tawami/docs/"
+site_dir = "web_page/docs"       # 出来上がったページを入れるフォルダ
+use_directory_urls = false       # ページの名前を、元のファイルと同じ形（1_overview.html など）にする
+extra_css = ["web/style.css"]    # 見た目の細かい指定
+
+# 画面の左に出す目次。解説のファイルを足したら、ここと docs/README.md にも足す
+nav = [
+  "README.md",
+  { "操作画面を開く" = "https://modelingdesign.github.io/tawami/" },
+  { "計算の考え方" = [
+    "theory/1_overview.md",
+    "theory/2_sections.md",
+    "theory/3_supports.md",
+    "theory/4_strength.md",
+    "theory/5_fatigue.md",
+    "theory/6_materials.md",
+    "theory/7_dimensions.md",
+  ] },
+  { "設計例" = [
+    "examples/button.md",
+    "examples/shelf.md",
+  ] },
+  { "プログラムの解説" = [
+    "program/flow.md",
+    "program/solver.md",
+    "program/screen.md",
+    "program/customize.md",
+    "program/web_page.md",
+  ] },
+]
+
+[project.theme]
+language = "ja"                  # ページの言語。ブラウザの翻訳は、これを見て、日本語から直す
+font = false                     # 文字の形は、見る人の端末にあるものを使う（外のサイトに頼らない）
+features = [
+  "navigation.sections",         # 左の目次で、全部のページを、まとまりごとに見せる
+  "content.code.copy",           # プログラムを写すボタンを付ける
+]
+
+# 解説で使っている書き方。GitHub で見たときと、同じ形になるものだけを使う
+[project.markdown_extensions]
+tables = {}                      # 表
+pymdownx.superfences = {}        # ``` で囲んだプログラム
+pymdownx.highlight = {}          # プログラムの色分け
+pymdownx.arithmatex.generic = true    # 「$」で囲んだ数式
+# 見出しへのリンクの名前を、GitHub と同じ形にする（例：「4.5 元に戻る限界」→「#45-元に戻る限界」）
+toc.slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }

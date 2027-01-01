@@ -1,0 +1,8 @@
+# 手元で作るもの（リポジトリには入れない）
+
+# 書き出した Web ページ（作り方は docs/program/web_page.md）
+web_page/
+# zensical が、次から速く作るために残すファイル
+.cache/
+# Python が、次から速く始めるために残すファイル
+__pycache__/
