@@ -3,19 +3,21 @@
   <div lang="ja">
     <p class="language"><a href="?lang=en">English</a></p>
     <h1>tawami　梁の強度チェック</h1>
-    <p class="message">準備中です。初めて開いたときは、20秒ほどかかることがあります。</p>
+    <p class="message waiting">準備中です。初めて開いたときは、20秒ほどかかることがあります。</p>
+    <p class="message stopped">まだ使えるようになっていません。通信が遅いか、途中で切れたようです。ページを開き直してください。</p>
     <p>梁（はり）の曲げ応力、たわみ、安全率、疲労を計算する道具です。材料、寸法、力を入れると、壊れるかどうかと、壊れないようにする直し方が出ます。断面の高さや、梁の長さを、逆に求めることもできます。</p>
     <p>計算は、全部この端末の中で行います。入れた数字が、外へ送られることはありません。</p>
-    <p>1分たっても変わらないときは、ページを開き直すか、新しい版の Chrome か Edge で開いてください。</p>
+    <p>途中で通信が切れたときは、自動で1回だけ、ページを開き直します。何度開いても変わらないときは、新しい版の Chrome、Edge、Firefox のどれかで開いてください。</p>
     <p>画面の使い方は、<a href="https://modelingdesign.github.io/tawami/docs/screen_guide.html">操作画面の使い方</a>に、計算の考え方は、<a href="https://modelingdesign.github.io/tawami/docs/">解説</a>にあります。プログラムは、<a href="https://github.com/modelingdesign/tawami">GitHub</a> で公開しています。</p>
   </div>
   <div lang="en">
     <p class="language"><a href="?lang=ja">日本語</a></p>
     <h1>tawami: beam strength check</h1>
-    <p class="message">Getting ready. The first time, this can take about 20 seconds.</p>
+    <p class="message waiting">Getting ready. The first time, this can take about 20 seconds.</p>
+    <p class="message stopped">The calculator is not ready yet. The connection may be slow or interrupted. Please reload the page.</p>
     <p>This tool calculates the bending stress, deflection, safety factors, and fatigue of a beam. Enter the material, dimensions, and force to see whether the beam will break, and how to fix it. It can also find the section height or the beam length for you.</p>
     <p>All calculations run on this device. The numbers you enter are never sent anywhere.</p>
-    <p>If nothing changes after a minute, reload the page, or open it in a recent version of Chrome or Edge.</p>
+    <p>If the connection is interrupted, the page reloads itself once. If it still does not open, try a recent version of Chrome, Edge, or Firefox.</p>
     <p>See <a href="https://modelingdesign.github.io/tawami/docs/screen_guide.html">how to use the calculator</a> and the <a href="https://modelingdesign.github.io/tawami/docs/">theory guide</a>. They are in Japanese, but your browser can translate them. The program is on <a href="https://github.com/modelingdesign/tawami">GitHub</a>.</p>
   </div>
 </div>
@@ -25,11 +27,37 @@
     document.documentElement.lang = "en";
     document.title = "tawami | Beam strength calculator (bending stress, deflection, safety factor, fatigue)";
   }
+
+  // ファイルが1つでも届かないと、「準備中」のまま進まなくなる。そこで、1秒おきに見張って、自動で1回だけ、ページを開き直す
+  // 届いたファイルはブラウザに残っているので、開き直すと、足りない分だけを受け取る。開き直したことは、sessionStorage（ブラウザの中のメモ）に書いておく
+  const opened_time = Date.now();
+  const watching = setInterval(() => {
+    if (document.querySelector('[data-cell-name="judgment"] marimo-callout-output')) {    // 判定の枠が出た：見張りを終える
+      clearInterval(watching);
+      sessionStorage.removeItem("tawami_reloaded");
+      return;
+    }
+    const has_error = /An internal error occurred|Traceback/.test(document.body.innerText);    // 読み込みに失敗したときに、marimo が出す英語
+    if (!has_error && Date.now() - opened_time < 60000) {                                 // エラーが無ければ、1分までは待つ
+      return;
+    }
+    clearInterval(watching);
+    if (sessionStorage.getItem("tawami_reloaded") === null) {
+      sessionStorage.setItem("tawami_reloaded", "yes");
+      location.reload();
+    } else {                                                                              // 開き直しても、だめだった：案内の文を替える
+      sessionStorage.removeItem("tawami_reloaded");
+      document.getElementById("preparing").classList.add("failed");
+    }
+  }, 1000);
 </script>
 <style>
   /* 2つの案内のうち、ページの言語と違う方を隠す */
   html[lang="ja"] #preparing [lang="en"],
-  html[lang="en"] #preparing [lang="ja"] {
+  html[lang="en"] #preparing [lang="ja"],
+  /* 2つの文のうち、ふだんは「準備中です」だけを、開き直してもだめだったときは「まだ使えるようになっていません」だけを出す */
+  #preparing:not(.failed) .stopped,
+  #preparing.failed .waiting {
     display: none;
   }
   /* ふだんは隠しておき、判定の枠が画面に出るまでの間だけ、全体にかぶせて出す（:has は「中に○○がある」という意味） */

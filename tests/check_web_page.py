@@ -14,9 +14,10 @@ page_sender = functools.partial(http.server.SimpleHTTPRequestHandler, directory=
 server = http.server.ThreadingHTTPServer(("localhost", 8765), page_sender)
 threading.Thread(target=server.serve_forever, daemon=True).start()                              # daemon=True：確かめ終わったら、サーバーも終わる
 
-# 2. ブラウザで開いて、数字を変える。英語の画面と、解説も開く。待っても思ったとおりにならないときは、エラーで止まる
-with playwright.sync_api.sync_playwright() as browser_tools:
-    browser = browser_tools.chromium.launch()
+
+
+def check_page(browser):
+    """ブラウザで開いて、数字を変える。英語の画面と、解説も開く。待っても思ったとおりにならないときは、エラーで止まる"""
     page = browser.new_page()
     page.goto("http://localhost:8765/")
     page.get_by_text("準備中です").wait_for()                                     # 準備中の案内が出るまで待つ
@@ -38,5 +39,32 @@ with playwright.sync_api.sync_playwright() as browser_tools:
     page.get_by_role("heading", name="2. 断面", exact=True).wait_for()
     assert page.locator(".arithmatex img").count() > 100                          # 数式が、絵に直っているか
     assert "\\(" not in page.locator("article").inner_text()                      # \( で始まる数式が、文字のまま残っていないか
-    browser.close()
-print("ページは、正しく動きました")
+
+
+def check_reload(browser):
+    """途中で通信が1回切れても、自動でページを開き直して、使えるようになるか"""
+    failed_addresses = []                                                         # 失敗させた通信の、アドレス
+
+    def fail_once(route):
+        """1回目の通信だけを失敗させる（route：ブラウザが、ファイルを取りに行くところ）"""
+        if failed_addresses == []:
+            failed_addresses.append(route.request.url)
+            route.abort()
+        else:
+            route.continue_()
+
+    page = browser.new_page()
+    page.route("**/plotly-*.whl", fail_once)                                      # グラフのライブラリを取りに行くたびに、fail_once を呼ぶ
+    page.goto("http://localhost:8765/")
+    page.get_by_text("× 壊れます").wait_for(timeout=180000)
+    assert len(failed_addresses) == 1
+
+
+# 2. Chrome の元になっているブラウザ（Chromium）と、Firefox の両方で確かめる
+with playwright.sync_api.sync_playwright() as browser_tools:
+    for browser_tool in [browser_tools.chromium, browser_tools.firefox]:
+        browser = browser_tool.launch()
+        check_page(browser)
+        check_reload(browser)
+        browser.close()
+        print(f"ページは、{browser_tool.name} で、正しく動きました")
