@@ -1,6 +1,6 @@
 """操作画面（分かっている値に数字を入れ、知りたい値に「求める」のチェックを付けると、計算の式と答え、壊れるかどうか、直し方が出る）
 
-リポジトリの一番上のフォルダで「python -m marimo run tawami/screen/app.py」を実行すると、ブラウザで開く。
+リポジトリの一番上のフォルダで「python -m tawami」を実行すると、ブラウザで開く。
 ここには、画面の並べ方だけを書く。数式は formulas.py、答えの求め方と判定は advice.py、絵は pictures.py、見た目の細かい指定は app.css、グラフは tawami/plots.py にある。
 
 アドレスの後ろに「?lang=en」と付けて開くと、英語の画面になる。画面に出す文は、どれも日本語で書き、translate か show_text に渡す。
@@ -37,7 +37,7 @@ with app.setup:    # ここで読み込んだものと、ここで決めた値�
             return english.to_english(text)
         return text
 
-    # 断面を選ぶボタン：{絵と名前: [断面の関数, {寸法の変数名: 欄に最初に入れておく値}]}（長方形の値と、下の LOADS の値は、docs/examples/button.md の3節の例）
+    # 断面を選ぶボタン：{絵と名前: [断面の関数, {寸法の変数名: 欄に最初に入れておく値}]}（長方形の値と、下の LOADS の値は、docs/examples/button.md の2節の例）
     SECTIONS = {
         pictures.section_button(pictures.RECTANGLE, translate("長方形")): [tawami.rectangle, {"w": 3.4, "h": 0.9}],
         pictures.section_button(pictures.HOLLOW_RECTANGLE, translate("中空長方形")): [tawami.hollow_rectangle, {"w": 5, "h": 2, "w_in": 3, "h_in": 1}],
@@ -174,6 +174,12 @@ def _():
 
     - **チェックが1つ**：その値と、2つの安全率を計算して、壊れるかどうかを判定します。
     - **チェックが2つ**：安全率が、ちょうど目標になるように、2つの値を求めます（例：断面の高さと、押す力）。
+
+    くわしいことは、次の所に書いてあります。
+
+    - **[解説](https://modelingdesign.github.io/tawami/docs/)**：使い方、計算の考え方、材料の値の出典
+    - **設計例**：[板バネ式ボタン](https://modelingdesign.github.io/tawami/docs/examples/button.html)、[棚板](https://modelingdesign.github.io/tawami/docs/examples/shelf.html)（この画面を使って、寸法を決める手順）
+    - **[GitHub](https://github.com/modelingdesign/tawami)**：プログラムと、開発元への連絡先
     """)
     # 計算に入っていないこと：見落とさないように、一番上に出す
     caution = show_text("""
@@ -364,16 +370,6 @@ def _(design, dimension_choice, graph_buttons, graph_tabs, limits, table, target
     if graph_name == "寸法を変えたときの安全率":
         graph_parts = [dimension_choice, *graph_parts]                 # グラフの上に、変える所を選ぶボタンを置く
     marimo.vstack(graph_parts)
-    return
-
-
-@app.cell
-def _():
-    show_text("""
-    ---
-    - 計算の考え方と、材料の値の出典：[解説](https://modelingdesign.github.io/tawami/docs/)
-    - 設計例：[板バネ式ボタン](https://modelingdesign.github.io/tawami/docs/examples/button.html)、[棚板](https://modelingdesign.github.io/tawami/docs/examples/shelf.html)
-    """)
     return
 
 

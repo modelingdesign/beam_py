@@ -22,6 +22,14 @@ ENGLISH = {
     "- **チェックが2つ**：安全率が、ちょうど目標になるように、2つの値を求めます（例：断面の高さと、押す力）。":
         "- **Two boxes checked**: finds both values so that the safety factors just meet their targets (for example, section height and force).",
 
+    # 解説と、開発元へのリンク（app.py）
+    "くわしいことは、次の所に書いてあります。": "To learn more:",
+    "- **[解説](https://modelingdesign.github.io/tawami/docs/)**：使い方、計算の考え方、材料の値の出典":
+        "- **[Guide](https://modelingdesign.github.io/tawami/docs/)**: how to use this page, theory, and sources of the material values (in Japanese. Your browser can translate it)",
+    "- **設計例**：[板バネ式ボタン](https://modelingdesign.github.io/tawami/docs/examples/button.html)、[棚板](https://modelingdesign.github.io/tawami/docs/examples/shelf.html)（この画面を使って、寸法を決める手順）":
+        "- **Design examples**: [button spring](https://modelingdesign.github.io/tawami/docs/examples/button.html), [shelf board](https://modelingdesign.github.io/tawami/docs/examples/shelf.html) (step by step, using this page)",
+    "- **[GitHub](https://github.com/modelingdesign/tawami)**：プログラムと、開発元への連絡先": "- **[GitHub](https://github.com/modelingdesign/tawami)**: source code, and where to contact the developer",
+
     # 計算に入っていないこと（app.py）
     "**「壊れません」と出ても、次のことは計算に入っていないので、別に確かめてください。**":
         "**Even if the result says \"Will not break\", check the following separately. They are not included in the calculation.**",
@@ -281,12 +289,6 @@ ENGLISH = {
     "この梁の応力振幅（<1>の所）": "Stress amplitude in this beam (at <1>)",
     "繰り返し回数 [回]": "Number of cycles",
     "1千": "10³", "1万": "10⁴", "10万": "10⁵", "100万": "10⁶", "1千万": "10⁷", "1億": "10⁸", "10億": "10⁹", "100億": "10¹⁰", "1千億": "10¹¹", "1兆": "10¹²",
-
-    # 一番下のリンク（app.py）
-    "- 計算の考え方と、材料の値の出典：[解説](https://modelingdesign.github.io/tawami/docs/)":
-        "- Theory, and sources of the material values: [guide](https://modelingdesign.github.io/tawami/docs/) (in Japanese. Your browser can translate it)",
-    "- 設計例：[板バネ式ボタン](https://modelingdesign.github.io/tawami/docs/examples/button.html)、[棚板](https://modelingdesign.github.io/tawami/docs/examples/shelf.html)":
-        "- Examples: [button spring](https://modelingdesign.github.io/tawami/docs/examples/button.html), [shelf board](https://modelingdesign.github.io/tawami/docs/examples/shelf.html) (in Japanese)",
 }
 
 # <1> などの入った文を、「<1> の所には、どんな文字が入ってもよい」という形（正規表現）に直しておく：[[文の形, 英語の文], …]
