@@ -5,7 +5,7 @@
 import pathlib                               # 解説のファイルを開くために使う
 from tawami.materials import MATERIALS       # 調べる値
 
-DOCS_FOLDER = pathlib.Path(__file__).parent.parent/"docs"    # 解説のフォルダ（このファイルの、2つ上のフォルダの中にある）
+DOCS_FOLDER = pathlib.Path(__file__).parent.parent/"docs/theory"    # 解説のうち、計算の考え方のフォルダ（このファイルの、2つ上のフォルダの中にある）
 
 
 def read_table(file_name, section_number):
