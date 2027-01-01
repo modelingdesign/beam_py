@@ -23,7 +23,10 @@ Web ページへの直し方は、2段階に分かれている。
 1. `zensical`（ゼンシカル）という道具で、文章を、目次と検索の付いた Web ページに直す。設定は、[`zensical.toml`](https://github.com/modelingdesign/tawami/blob/main/zensical.toml) に書いてある。
 2. [`formulas_to_pictures.py`](https://github.com/modelingdesign/tawami/blob/main/docs/web/formulas_to_pictures.py) で、ページの中の数式を、1つずつ絵に直す。数式を文字のまま置くと、翻訳したときに、文が数式の所で切れて、意味の通らない英語になる。絵にしておくと、文を1つのまとまりとして翻訳し、数式は元の形のまま、文の中に残る。
 
-翻訳されるのは文章だけである。プログラムと、図の中の文字は、日本語のまま残る。
+翻訳には、次の限界がある。
+
+- プログラムと、図の中の文字は、日本語のまま残る。
+- 1つの文に数式がいくつもあると、記号が文の終わりにずれることがある。
 
 ### 自分の PC で見る
 
