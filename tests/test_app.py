@@ -35,7 +35,7 @@ def test_all_choices():
 def test_checked_names():
     """「求める」にチェックが付いた値だけを、決まった順番で返すか。選んでいない断面の寸法は、含めないか"""
     rectangle_button, circle_button = list(app.SECTIONS)[0], list(app.SECTIONS)[2]
-    checks = marimo.ui.dictionary({variable_name: marimo.ui.checkbox(value=(variable_name in ["h", "F"])) for variable_name in advice.UNKNOWN_ORDER})
+    checks = {variable_name: marimo.ui.checkbox(value=(variable_name in ["h", "F"])) for variable_name in advice.UNKNOWN_ORDER}
     assert app.checked_names(checks, rectangle_button) == ["F", "h"]
     assert app.checked_names(checks, circle_button) == ["F"]                                         # 円形には、高さ h が無い
 

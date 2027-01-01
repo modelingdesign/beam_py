@@ -77,12 +77,12 @@ def show_text(text):
 
 
 @app.function
-def make_inputs(first_values):
-    """数字を打つ欄を、まとめて作る（first_values：{変数名: 最初に入れておく値}）"""
+def make_inputs(first_values, tell_change):
+    """数字を打つ欄を、まとめて作る（first_values：{変数名: 最初に入れておく値}、tell_change：欄の数字が変わったときに、marimo に呼んでもらう関数）"""
     inputs = {}
     for variable_name, first_value in first_values.items():
-        inputs[variable_name] = marimo.ui.text(value=f"{first_value}", debounce=600)    # 打つのをやめて0.6秒たつと、計算に反映する
-    return marimo.ui.dictionary(inputs)
+        inputs[variable_name] = marimo.ui.text(value=f"{first_value}", debounce=600, on_change=tell_change)    # 打つのをやめて0.6秒たつと、計算に反映する
+    return inputs
 
 
 @app.function
@@ -202,32 +202,45 @@ def _():
 
 @app.cell
 def _():
+    # 欄の数字や「求める」が変わったことを、計算のセルに知らせる仕組み：変わるたびに change_count の数が1増えて、それを使っている計算のセルが、もう一度動く
+    # 欄を marimo.ui.dictionary で束ねれば、この仕組みは要らない。しかし、計算している間に2つの欄を変えると、先に変えた数字が捨てられて、画面と計算が食い違う（marimo 0.26.1 の不具合）
+    change_count, set_change_count = marimo.state(0)
+
+    def tell_change(new_value):
+        """欄や「求める」が変わったときに、marimo が呼ぶ（new_value：変わった後の値。ここでは使わない）"""
+        set_change_count(lambda count: count + 1)
+    return change_count, tell_change
+
+
+@app.cell
+def _(tell_change):
     # 選ぶボタンと、入力欄と、「求める」のチェックを作る（画面に並べるのは、下のセル）
     section_tabs = marimo.ui.tabs({button: "" for button in SECTIONS})                 # 1. 断面の形
-    size_inputs = marimo.ui.dictionary({button: make_inputs(SECTIONS[button][1]) for button in SECTIONS})    # 断面ごとの、寸法の欄
+    size_inputs = {button: make_inputs(SECTIONS[button][1], tell_change) for button in SECTIONS}    # 断面ごとの、寸法の欄：{ボタン: {変数名: 欄}}
     support_tabs = marimo.ui.tabs({button: "" for button in SUPPORTS})                 # 2. 支え方
-    load_inputs = make_inputs(LOADS)                                                   #    長さ、たわみ、力、回数の欄
+    load_inputs = make_inputs(LOADS, tell_change)                                      #    長さ、たわみ、力、回数の欄
     use_choice = marimo.ui.radio(                                                      # 4. 力のかけ方。選ぶと、one_way か two_way が .value に入る
         options={translate("片側だけに力をかける（片振り）"): "one_way", translate("反対側にも、同じだけ力をかける（両振り。往復で1回と数える）"): "two_way"},
         value=translate("片側だけに力をかける（片振り）"),
     )
     material_options = {translate(material_name): MATERIALS[material_name] for material_name in MATERIALS}
     material_choice = marimo.ui.dropdown(options=material_options, value=translate("ABS樹脂"), allow_select_none=False)    # 材料。選ぶと、その材料の値の辞書が .value に入る
-    checks = marimo.ui.dictionary({variable_name: marimo.ui.checkbox(value=(variable_name == "F"), label=translate("求める")) for variable_name in advice.UNKNOWN_ORDER})    # 最初は、押す力だけにチェックを付ける
+    checks = {variable_name: marimo.ui.checkbox(value=(variable_name == "F"), label=translate("求める"), on_change=tell_change) for variable_name in advice.UNKNOWN_ORDER}    # 最初は、押す力だけにチェックを付ける
     return checks, load_inputs, material_choice, section_tabs, size_inputs, support_tabs, use_choice
 
 
 @app.cell
-def _(material_choice, use_choice):
+def _(material_choice, tell_change, use_choice):
     # 材料で決まる値の欄：選んだ材料の代表値を入れておく（材料か、力のかけ方を選び直すと、欄も作り直される）
     material = material_choice.value
     a, b = material[use_choice.value]                                                  # S-N曲線の係数は、力のかけ方でも変わる
-    material_inputs = make_inputs({"E": material["E"], "sigma_B": material["sigma_B"], "a": a, "b": b, "S": material["target_S"], "S_f": 1.5})
+    material_inputs = make_inputs({"E": material["E"], "sigma_B": material["sigma_B"], "a": a, "b": b, "S": material["target_S"], "S_f": 1.5}, tell_change)
     return (material_inputs,)
 
 
 @app.cell
-def calculation(checks, load_inputs, material_inputs, section_tabs, size_inputs, support_tabs, use_choice):
+def calculation(change_count, checks, load_inputs, material_inputs, section_tabs, size_inputs, support_tabs, use_choice):
+    change_count()                                                                     # 欄の数字や「求める」が変わるたびに、このセルがもう一度動くように、ここで使っておく
     # 欄の値を集めて、計算する。読めない値や、答えの無い組み合わせがあれば、problem に直し方の文を入れて、下のセルに渡す
     section, first_sizes = SECTIONS[section_tabs.value]
     unknown_names = checked_names(checks, section_tabs.value)                          # 知りたい値の変数名（例：["F", "h"]）
@@ -236,9 +249,9 @@ def calculation(checks, load_inputs, material_inputs, section_tabs, size_inputs,
         if len(unknown_names) not in [1, 2]:
             raise ValueError(f"「求める」のチェックは、1つか2つにしてください（いまは{len(unknown_names)}個です）。")
         numbers = {}                                                                   # {変数名: 数値}
-        for _variable_name, _typed_text in {**size_inputs.value[section_tabs.value], **load_inputs.value, **material_inputs.value}.items():    # 「**」：3つの辞書を、1つにまとめる
+        for _variable_name, _input in {**size_inputs[section_tabs.value], **load_inputs, **material_inputs}.items():    # 「**」：3つの辞書を、1つにまとめる
             if _variable_name not in unknown_names:
-                numbers[_variable_name] = read_number(_typed_text, VARIABLE_INFO[_variable_name][1])
+                numbers[_variable_name] = read_number(_input.value, VARIABLE_INFO[_variable_name][1])    # .value：欄に打たれた文字
         if "N" in numbers:
             numbers["N"] = COUNT_UNIT*numbers["N"]                                     # 画面の単位を、[回] に直す
         targets = {"S": numbers["S"], "S_f": numbers["S_f"]}
@@ -253,7 +266,7 @@ def calculation(checks, load_inputs, material_inputs, section_tabs, size_inputs,
 @app.cell
 def _(checks, load_inputs, material_choice, material_inputs, section_tabs, size_inputs, support_tabs, table, targets, use_choice):
     # 入力欄と、その数字を使う計算を、並べる（並べ方は、app.css の .blocks に書いてある）
-    inputs = {**size_inputs[section_tabs.value].elements, **load_inputs.elements, **material_inputs.elements}    # {変数名: 欄}
+    inputs = {**size_inputs[section_tabs.value], **load_inputs, **material_inputs}    # {変数名: 欄}
     _section, _first_sizes = SECTIONS[section_tabs.value]
     _support = SUPPORTS[support_tabs.value]
     support_formulas = formulas.SUPPORT_FORMULAS[_support]
