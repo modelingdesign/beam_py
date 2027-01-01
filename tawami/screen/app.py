@@ -209,6 +209,7 @@ def _(checks, load_inputs, material_choice, material_inputs, section_tabs, size_
     support_block = marimo.vstack([
         marimo.md("### 2　支え方と力 <small>から、梁を曲げようとする力を計算する</small>"), support_tabs,
         show_inputs(["E", "l", "delta", "F"], inputs, checks, table),
+        marimo.md("<small>大きくたわむ（大変形）と、計算と実物がずれます。たわみの目安は長さの1/10まで、両端固定梁では断面の高さの半分までです（超えると、応力が計算より大きくなる）。</small>"),
         show_formulas([[load_name, support_formulas[load_name]], ["M", support_formulas["M"]]], table, targets),
     ])
     strength_block = marimo.vstack([
@@ -316,7 +317,7 @@ def _():
     **「壊れません」と出ても、次のことは計算に入っていないので、別に確かめてください。**
 
     - **たわみの大きさ**：たわみが大きすぎて、使いにくくないか。
-    - **梁の形**：長さが断面の高さの10倍より短い梁や、たわみが長さの1/10より大きい梁では、計算と実物の差が大きくなります。両端固定梁では、たわみが断面の高さの半分を超えると、実際の応力が、計算より大きくなります。
+    - **短い梁**：長さが断面の高さの10倍より短いと、計算と実物の差が大きくなります。
     - **弱くなる原因**：角や傷、寸法のばらつき、温度、薬品、力をかけたままにすること。どれも、計算より早く壊れる原因になります。
     - **くり返す回数**：1万回から100万回くらいの範囲を外れると、計算の誤差が大きくなります。
 
