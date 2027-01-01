@@ -22,6 +22,14 @@ h3 {
   word-break: keep-all;    /* 「一発破壊」のような言葉の途中では、折り返さない */
 }
 
+/* 題名の行：右の端に、もう一方の言語へのリンクを置く（入りきらなければ、次の行に送る） */
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+}
+
 /* 見出しの後ろの小さい文字：1行に入らないときは、まとめて次の行に送る */
 h3 small {
   display: inline-block;
@@ -32,6 +40,20 @@ h3 small {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 510px), 1fr));
   gap: 20px 32px;
+}
+
+/* 計算に入っていないことの注意：目に入りやすいように、枠で囲む（判定の枠と見分けられるように、地の色は付けない） */
+.caution {
+  padding: 6px 16px;
+  border: 2px solid #e0a030;
+  border-radius: 8px;
+}
+.caution * {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.caution ul, .caution .paragraph {
+  margin: 4px 0 !important;
 }
 
 /* 1つを選ぶボタンの並び：入りきらないボタンは、次の行に送る */
@@ -108,6 +130,9 @@ input[type="text"] {
 @media (max-width: 600px) {
   [data-testid="watermark"] {
     display: none;
+  }
+  .title {
+    padding-right: 44px;    /* 右上の marimo のボタン（…）と重ならないように空ける */
   }
   .admonition {
     padding: 8px 12px !important;
