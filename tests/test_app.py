@@ -21,7 +21,7 @@ def test_all_choices():
     """画面で選べる、断面と支え方のどれを選んでも、最初に入っている値で、力もたわみも求められるか"""
     material = MATERIALS["ABS樹脂"]
     for section, sizes in app.SECTIONS.values():
-        advice.check_hole(sizes)                            # 穴の方が大きければ、ここで止まって失敗になる
+        advice.check_sizes(section, sizes)                  # 穴や板の厚みが大きすぎれば、ここで止まって失敗になる
         for support in app.SUPPORTS.values():
             design = {
                 "section": section, "size_names": list(sizes), **sizes, "support": support, **app.LOADS,                    # 「**」：辞書の中身を、ここに足す

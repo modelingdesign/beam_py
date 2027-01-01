@@ -66,8 +66,45 @@ def test_two_way():
     assert is_close(result.loc["N", "値"], (a*S)**(1/b))
 
 
+def add_strips(width_at, height):
+    """断面を、横に長い薄い帯に分けて足し合わせ、[断面二次モーメント I, 中立軸から遠い方の端までの距離 e] を返す（断面の関数とは別の方法）
+
+    width_at：下の端からの高さを渡すと、そこの幅を返す関数
+    """
+    count = 4000                                          # 帯の数
+    strip = height/count                                  # 帯1本の高さ
+    positions = [(step + 0.5)*strip for step in range(count)]                                 # それぞれの帯の、下の端からの高さ
+    areas = [width_at(position)*strip for position in positions]                              # それぞれの帯の面積
+    axis = sum(area*position for area, position in zip(areas, positions))/sum(areas)          # 図心の高さ（中立軸は、ここを通る）
+    I = sum(area*(position - axis)**2 for area, position in zip(areas, positions))            # 面積 × 中立軸からの距離の2乗 の合計
+    return [I, max(axis, height - axis)]
+
+
+def test_new_sections():
+    """楕円形から後の9種類の断面で、I と e が、薄い帯に分けて足し合わせた値と合うか"""
+    w, w_narrow, h, t_f, t_w = 9, 4, 6, 1, 1.5
+    plates = {"w": w, "h": h, "t_f": t_f, "t_w": t_w}
+    # [断面の関数, 下の端から y の高さの所の幅]（lambda y: …：y を渡すと … を返す、短い関数）
+    sections = [
+        [tawami.ellipse(w=w, h=h),                       lambda y: w*math.sqrt(1 - (2*y/h - 1)**2)],
+        [tawami.triangle(w=w, h=h),                      lambda y: w*(1 - y/h)],
+        [tawami.trapezoid(w=w, w_narrow=w_narrow, h=h),  lambda y: w - (w - w_narrow)*y/h],
+        [tawami.t_shape(**plates),                       lambda y: w if y > h - t_f else t_w],
+        [tawami.inverted_u_shape(**plates),              lambda y: w if y > h - t_f else 2*t_w],
+        [tawami.inverted_l_shape(**plates),              lambda y: w if y > h - t_f else t_w],
+        [tawami.i_shape(**plates),                       lambda y: w if y > h - t_f or y < t_f else t_w],
+        [tawami.h_shape(**plates),                       lambda y: w if abs(y - h/2) < t_f/2 else 2*t_w],
+        [tawami.c_shape(**plates),                       lambda y: w if y > h - t_f or y < t_f else t_w],
+    ]
+    for section, width_at in sections:
+        result = tawami.solve_beam(section, tawami.fixed_free(E=2300, l=60, delta=2, F=tawami.unknown1))
+        I, e = add_strips(width_at, h)
+        assert is_close(result.loc["I", "値"], I)
+        assert is_close(result.loc["Z", "値"], I/e)
+
+
 def test_all_sections_and_supports():
-    """断面4種類 × 支え方3種類の全部で、解説（docs/）の一般式の値と合うか"""
+    """断面5種類 × 支え方6種類の全部で、解説（docs/）の一般式の値と合うか"""
     E, l, delta, sigma_B = 2300, 15, 2, 45
     # [断面の関数, 断面二次モーメント I, 中立軸から端までの距離 e] … 解説の2.2節の表
     sections = [
@@ -75,15 +112,19 @@ def test_all_sections_and_supports():
         [tawami.hollow_rectangle(w=5, h=2, w_in=3, h_in=1), (5*2**3 - 3*1**3)/12,      2/2],
         [tawami.circle(d=1.5),                              math.pi*1.5**4/64,         1.5/2],
         [tawami.hollow_circle(d=2, d_in=1),                 math.pi*(2**4 - 1**4)/64,  2/2],
+        [tawami.t_shape(w=6, h=2, t_f=0.8, t_w=0.8),        1.1712,                    1.43333],    # 解説の2.3節の計算例
     ]
     # [支え方の関数, たわみの係数 C_delta, 曲げモーメントの係数 C_M] … 解説の3.1節の表
     supports = [
         [tawami.fixed_free,          3,   1],
         [tawami.supported_supported, 48,  4],
         [tawami.fixed_fixed,         192, 8],
+        [tawami.fixed_free_distributed,          8,     2],
+        [tawami.supported_supported_distributed, 384/5, 8],
+        [tawami.fixed_fixed_distributed,         384,   12],
     ]
     for section, I, e in sections:                        # 断面を1つずつ取り出し、
-        for support, C_delta, C_M in supports:            # 支え方3種類と組み合わせて計算する
+        for support, C_delta, C_M in supports:            # 支え方6種類と組み合わせて計算する
             result = tawami.solve_beam(
                 section,
                 support(E=E, l=l, delta=delta, F=tawami.unknown1),
@@ -106,7 +147,10 @@ def test_wrong_number_of_unknowns():
 
 def test_forces_along_beam():
     """梁の位置ごとの曲げモーメントの最大値が、支え方の関数で計算した M と合うか。せん断力が、曲げモーメントの傾きと合うか"""
-    for support in [tawami.fixed_free, tawami.supported_supported, tawami.fixed_fixed]:
+    for support in [
+        tawami.fixed_free, tawami.supported_supported, tawami.fixed_fixed,
+        tawami.fixed_free_distributed, tawami.supported_supported_distributed, tawami.fixed_fixed_distributed,
+    ]:
         table, answer_names = tawami.calculate_beam(
             tawami.rectangle(w=5, h=0.7),
             support(E=2300, l=15, delta=2, F=tawami.unknown1),
@@ -116,7 +160,8 @@ def test_forces_along_beam():
         for step in range(len(positions) - 1):            # となり合う2つの位置ごとに、傾きを計算する
             distance = positions[step + 1] - positions[step]
             if distance > 0:                              # 中央の、すぐ左とすぐ右の組は、同じ位置なので飛ばす
-                assert is_close((moments[step + 1] - moments[step])/distance, shear_forces[step])
+                average_shear_force = (shear_forces[step] + shear_forces[step + 1])/2
+                assert is_close((moments[step + 1] - moments[step])/distance, average_shear_force)
     with pytest.raises(ValueError):                       # 支え方の関数でないものを渡すと、止まるか
         forces_along_beam("片持ち梁", 15, 1)
 

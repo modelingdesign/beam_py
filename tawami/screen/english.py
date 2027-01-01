@@ -83,15 +83,41 @@ ENGLISH = {
     "<small>a と b は、くり返しの試験から求めた線（S-N曲線）の、高さと傾きです。材料と、力のかけ方で変わります。</small>":
         "<small>a and b are the height and slope of the line (S-N curve) found by fatigue tests. They depend on the material and the direction of the force.</small>",
 
-    # 選ぶボタンと、欄（app.py と pictures.py）
+    # 形と、力のかけ方ごとの注意（formulas.py）
+    "<small><1></small>": "<small><1></small>",
+    "<small><1>": "<small><1>",                                          # <br> で2行に分けた注意の、1行目
+    "<1></small>": "<1></small>",                                        # 同じく、2行目
+    "薄い板は、計算より先に、波打つように曲がって壊れることがあります。板の、端が支えられていない部分の長さは、厚みの6倍（金属は13倍）までを目安にしてください。":
+        "Thin plates can buckle (bend into waves) and fail earlier than calculated. As a guide, keep the unsupported part of a plate within 6 times its thickness (13 times for metals).",
+    "**横に動かないように、ほかの部品で支えているときの計算です。** 支えが無いと、真下に押しても斜めに曲がり、同じ力でも、応力が最大で約1.4倍になります。":
+        "**This assumes that other parts keep the beam from moving sideways.** Without support, it bends at an angle even when pushed straight down, and the stress can be up to about 1.4 times higher for the same force.",
+    "**ねじれないように、ほかの部品で支えているときの計算です。** 支えが無いと、真ん中を押しても、ねじれます。":
+        "**This assumes that other parts keep the beam from twisting.** Without support, it twists even when pushed at the middle.",
+    r"$F$ は、全体にかかる力の合計です。$\delta$ は、一番たわむ所（片持ち梁は先端、ほかは中央）のたわみです。":
+        r"$F$ is the total force on the whole beam. $\delta$ is the largest deflection (at the tip of a cantilever, or at the center of the others).",
+    "力が決まっているときは、1か所を押す方が、応力もたわみも大きくなります。たわみが決まっているときは、片持ち梁と両端固定梁では逆に、全体に力をかける方が、応力が大きくなります。":
+        "When the force is fixed, pushing at one point gives higher stress and larger deflection. When the deflection is fixed, it is the opposite for cantilever and fixed-fixed beams: force on the whole beam gives higher stress.",
+
+    # 選ぶボタンと、欄（app.py）
     "長方形": "Rectangle",
-    "中空長方形": "Hollow box",
+    "中空長方形": "Box",
     "円形": "Circle",
-    "中空円形": "Hollow circle",
-    "<1>>穴<<2>": "<1>>hole<<2>",                                       # 絵の中に書いてある「穴」
-    "片持ち梁<small>片方だけを固定</small>": "Cantilever<small>One end fixed</small>",
-    "両端単純支持梁<small>両端を載せるだけ</small>": "Simply supported<small>Ends rest on supports</small>",
-    "両端固定梁<small>両端を固定</small>": "Fixed-fixed<small>Both ends fixed</small>",
+    "中空円形": "Pipe",
+    "楕円形": "Ellipse",
+    "三角形": "Triangle",
+    "台形": "Trapezoid",
+    "T字形": "T-shape",
+    "逆U字形": "Inverted U",
+    "逆L字形": "Inverted L",
+    "I字形": "I-shape",
+    "H字形": "H-shape",
+    "コの字形": "C-shape",
+    "片持ち梁<small>片方を固定、先端に力</small>": "Cantilever<small>Force at the tip</small>",
+    "両端単純支持梁<small>載せるだけ、中央に力</small>": "Simply supported<small>Force at the center</small>",
+    "両端固定梁<small>両端を固定、中央に力</small>": "Fixed-fixed<small>Force at the center</small>",
+    "片持ち梁<small>片方を固定、全体に力</small>": "Cantilever<small>Force on the whole beam</small>",
+    "両端単純支持梁<small>載せるだけ、全体に力</small>": "Simply supported<small>Force on the whole beam</small>",
+    "両端固定梁<small>両端を固定、全体に力</small>": "Fixed-fixed<small>Force on the whole beam</small>",
     "片側だけに力をかける（片振り）": "Force in one direction only (zero-to-max)",
     "反対側にも、同じだけ力をかける（両振り。往復で1回と数える）": "Equal force in both directions (fully reversed; back and forth counts as one cycle)",
     "求める": "Solve",
@@ -105,6 +131,13 @@ ENGLISH = {
     "断面の高さ": "Section height",
     "内側（穴）の幅": "Hole width",
     "内側（穴）の高さ": "Hole height",
+    "狭い方の幅": "Narrow width",
+    "横の板の厚み": "Flange thickness",
+    "縦の板の厚み": "Web thickness",
+    "縦の板の高さ": "Web height",
+    "横の板の幅": "Flange width",
+    "断面積": "Cross-section area",
+    "中立軸から遠い方の端までの距離": "Distance from the neutral axis to the far edge",
     "断面の直径": "Section diameter",
     "内側（穴）の直径": "Hole diameter",
     "断面二次モーメント": "Second moment of area",
@@ -133,6 +166,10 @@ ENGLISH = {
     "<td><1></td>": "<td><1></td>",                                      # 結果の表の、1つのます
 
     # 計算の式の説明（formulas.py）
+    "横の板の厚みを除いた高さ": "Height without the flange thickness",
+    "縦の板の厚みを除いた幅": "Width without the web thickness",
+    "横の板と、縦の板の合計": "Flange + web",
+    "中立軸は、曲げても伸び縮みしない所": "The neutral axis does not stretch or shrink when the beam bends",
     "大きいほど、曲がりにくい": "Larger means stiffer",
     "大きいほど、応力が小さくなる": "Larger means lower stress",
     "δ だけたわませるのに必要な力（I は 1 の値）": "Force needed to deflect the beam by δ (I is from step 1)",
@@ -170,10 +207,13 @@ ENGLISH = {
     "「<1>」には、0 より大きい数字を書いてください。": "Enter a number greater than 0 in \"<1>\".",
     "「求める」のチェックは、1つか2つにしてください（いまは<1>個です）。": "Check \"Solve\" for one or two values (now: <1>).",
     "数字が大きすぎるか、小さすぎて、計算できません。けたを見直してください。": "The numbers are too large or too small to calculate. Check the number of digits.",
-    "穴の<1>が、断面の<2>より小さくなるように、数字を見直してください。": "Make the <1> of the hole smaller than the <2> of the section.",
-    "幅": "width",
-    "高さ": "height",
-    "直径": "diameter",
+    "<1>より小さくなるように、数字を見直してください。": "Check the numbers: <1>.",
+    "穴の幅が、断面の幅": "the hole width must be smaller than the section width",
+    "穴の高さが、断面の高さ": "the hole height must be smaller than the section height",
+    "穴の直径が、断面の直径": "the hole diameter must be smaller than the section diameter",
+    "狭い方の幅が、断面の幅": "the narrow width must be smaller than the section width",
+    "横の板（<1>枚）の厚みの合計が、断面の高さ": "the total flange thickness (<1> plate(s)) must be smaller than the section height",
+    "縦の板（<1>枚）の厚みの合計が、断面の幅": "the total web thickness (<1> plate(s)) must be smaller than the section width",
     "答えが見つかりません。0 や実現できない数値が無いか、知りたい値の選び方がそれでよいかを見直してください":
         "No answer was found. Check for values that are 0 or impossible, and check that you chose the right values to solve for.",
 
@@ -183,10 +223,10 @@ ENGLISH = {
     "| 変える所 | 目標を満たす値 | そのときの<1> |": "| Change | To meet the targets | <1> at that value |",
     "| <1> | **<2> 以上** | <3> |": "| <1> | **<2> or more** | <3> |",
     "| <1> | **<2> 以下** | <3> |": "| <1> | **<2> or less** | <3> |",
-    r"たわみが決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{C E e \delta}{l^2}$ になります（$C$：支え方で決まる数、$e$：断面の高さの半分）。":
-        r"When the deflection is fixed, steps 1 to 3 combine into the bending stress $\sigma = \dfrac{C E e \delta}{l^2}$ ($C$: a constant set by the supports, $e$: half the section height).",
-    "長さの2乗で割るので、**長くする**のが、一番応力を下げやすい方法です。厚くすると、逆に応力が大きくなります。幅は、変えても応力は変わらず、力だけが変わります。":
-        "Because the length is squared in the denominator, **making the beam longer** is the easiest way to lower the stress. Making it thicker raises the stress. Changing the width does not change the stress, only the force.",
+    r"たわみが決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{C E e \delta}{l^2}$ になります（$C$：支え方で決まる数、$e$：中立軸から遠い方の端までの距離）。":
+        r"When the deflection is fixed, steps 1 to 3 combine into the bending stress $\sigma = \dfrac{C E e \delta}{l^2}$ ($C$: a constant set by the supports, $e$: the distance from the neutral axis to the far edge).",
+    "長さの2乗で割るので、**長くする**のが、一番応力を下げやすい方法です。厚くすると、逆に応力が大きくなります。幅は、変えても応力はほとんど変わらず、力だけが変わります。":
+        "Because the length is squared in the denominator, **making the beam longer** is the easiest way to lower the stress. Making it thicker raises the stress. Changing the width hardly changes the stress, only the force.",
     r"力が決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{F l}{C Z}$ になります（$C$：支え方で決まる数）。":
         r"When the force is fixed, steps 1 to 3 combine into the bending stress $\sigma = \dfrac{F l}{C Z}$ ($C$: a constant set by the supports).",
     "断面係数 $Z$ は、厚くすると大きく増えるので、**厚くする**のが、一番応力を下げやすい方法です。短くしても、応力は下がります。":
@@ -206,6 +246,7 @@ ENGLISH = {
     "せん断力図": "Shear force diagram",
     "曲げモーメント図": "Bending moment diagram",
     "押す力 <1>、たわみ <2>": "Force <1>, deflection <2>",
+    "合計の押す力 <1>、たわみ <2>": "Total force <1>, deflection <2>",
     "長さ": "Length",
     "左端からの位置": "Position from the left end",
     "左端から": "From the left end:",

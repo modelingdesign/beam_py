@@ -89,6 +89,18 @@ h3 small {
   background: #e8eef6 !important;
 }
 
+/* 断面の寸法の図と、欄：広い画面では横に並べ、スマートフォンでは縦に並べる */
+.drawn-inputs {
+  display: grid;
+  grid-template-columns: 156px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 8px;
+}
+.drawn-inputs svg {
+  width: 156px;
+  height: auto;
+}
+
 /* 数字を打つ欄：1行に「名前、欄、求めるのチェック」の3つを並べて、縦にそろえる */
 .inputs {
   display: grid;
@@ -131,6 +143,9 @@ input[type="text"] {
   [data-testid="watermark"] {
     display: none;
   }
+  .drawn-inputs {
+    grid-template-columns: 1fr;
+  }
   .title {
     padding-right: 44px;    /* 右上の marimo のボタン（…）と重ならないように空ける */
   }
@@ -162,6 +177,13 @@ td strong {
 }
 .calculation .paragraph {
   margin: 4px 0;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.calculation marimo-tex {
+  display: inline-block;
+  margin: 3px 0;    /* 長い数式が次の行に続いても、上下の行がくっつかないようにする */
 }
 
 /* 横に並べた選択肢（グラフの「変える所」）：入りきらない選択肢は、次の行に送る */
