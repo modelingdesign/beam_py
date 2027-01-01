@@ -1,0 +1,29 @@
+"""書き出した Web ページをブラウザで開いて、本当に動くかを確かめる（公開する前に、.github/workflows/web_page.yml が実行する）
+
+使い方：python tests/check_web_page.py ページのフォルダ
+必要なライブラリがページに入っていないときなどは、書き出しは成功しても、ページが真っ白になる。それを、公開する前に見つける。
+"""
+import functools                    # フォルダを決めた、ページの送り役を作るために使う
+import http.server                  # ページをブラウザに送る、簡単なサーバー
+import sys                          # 実行するときに書いたフォルダの名前を受け取る
+import threading                    # サーバーを、ブラウザの操作と同時に動かすために使う
+import playwright.sync_api          # ブラウザを自動で操作するライブラリ
+
+# 1. ページのフォルダを、http://localhost:8765/ で開けるようにする
+page_sender = functools.partial(http.server.SimpleHTTPRequestHandler, directory=sys.argv[1])    # sys.argv[1]：実行するときに書いたフォルダ
+server = http.server.ThreadingHTTPServer(("localhost", 8765), page_sender)
+threading.Thread(target=server.serve_forever, daemon=True).start()                              # daemon=True：確かめ終わったら、サーバーも終わる
+
+# 2. ブラウザで開いて、数字を1つ変える。待っても思ったとおりにならないときは、エラーで止まる
+with playwright.sync_api.sync_playwright() as browser_tools:
+    browser = browser_tools.chromium.launch()
+    page = browser.new_page()
+    page.goto("http://localhost:8765/")
+    page.get_by_text("準備中です").wait_for()                                     # 準備中の案内が出るまで待つ
+    page.get_by_text("準備中です").wait_for(state="hidden", timeout=180000)       # Python の準備ができて、案内が消えるまで待つ（長くて180秒）
+    height_input = page.locator(".inputs input").nth(1)                           # 2つ目の欄（断面の高さ）
+    height_input.fill("0.47")                                                     # 最初の値の 0.9 より薄くすると、壊れなくなる（解説の8.4節）
+    height_input.press("Enter")
+    page.get_by_text("○ 壊れません").wait_for()
+    browser.close()
+print("ページは、正しく動きました")

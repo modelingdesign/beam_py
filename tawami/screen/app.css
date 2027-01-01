@@ -104,8 +104,11 @@ input[type="text"] {
   background: #e8f5e9;
 }
 
-/* スマートフォンでは、判定の枠を小さくして、入力欄が隠れにくいようにする */
+/* スマートフォンでは、判定の枠を小さくして、入力欄が隠れにくいようにする。Web ページの右下に付く marimo の札は、判定の文に重なるので、出さない（PC の幅では出る） */
 @media (max-width: 600px) {
+  [data-testid="watermark"] {
+    display: none;
+  }
   .admonition {
     padding: 8px 12px !important;
     font-size: 0.85rem;

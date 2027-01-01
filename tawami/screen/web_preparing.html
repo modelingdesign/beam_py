@@ -1,0 +1,49 @@
+<!-- Web ページを開いてから、使えるようになるまでの間に出す案内。.github/workflows/web_page.yml が、書き出したページの中に入れる（PC で開く画面には出ない） -->
+<div id="preparing">
+  <h1>tawami　梁の強度チェック</h1>
+  <p id="preparing-message">準備中です。初めて開いたときは、30秒ほどかかることがあります。</p>
+  <p>梁（はり）の曲げ応力、たわみ、安全率、疲労を計算する道具です。材料、寸法、力を入れると、壊れるかどうかと、壊れないようにする直し方が出ます。断面の高さや、梁の長さを、逆に求めることもできます。</p>
+  <p>計算は、全部この端末の中で行います。入れた数字が、外へ送られることはありません。</p>
+  <p>1分たっても変わらないときは、ページを開き直すか、新しい版の Chrome か Edge で開いてください。</p>
+  <p>計算の考え方と使い方は、<a href="https://github.com/modelingdesign/tawami/blob/main/docs/1_overview.md">解説</a>と、<a href="https://github.com/modelingdesign/tawami">GitHub のページ</a>にあります。</p>
+</div>
+<style>
+  /* ふだんは隠しておき、判定の枠が画面に出るまでの間だけ、全体にかぶせて出す（:has は「中に○○がある」という意味） */
+  #preparing {
+    display: none;
+  }
+  body:not(:has([data-cell-name="judgment"] marimo-callout-output)) #preparing {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    overflow: auto;
+    padding: 8vh max(24px, calc(50vw - 320px));
+    background: #ffffff;
+    color: #000000;
+    font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", sans-serif;
+    line-height: 1.8;
+  }
+  #preparing h1 {
+    font-size: min(1.6rem, 5.8vw);
+    font-weight: bold;
+  }
+  #preparing p {
+    margin: 16px 0;
+  }
+  #preparing a {
+    color: #1f5fa8;
+    text-decoration: underline;
+  }
+  /* 「準備中です」の枠：動いていることが分かるように、地の色をゆっくり変える */
+  #preparing-message {
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-weight: bold;
+    animation: preparing-color 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes preparing-color {
+    from { background: #fff4e0; }
+    to { background: #ffd48a; }
+  }
+</style>
