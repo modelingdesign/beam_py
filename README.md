@@ -93,8 +93,8 @@ S_f 0.8093  [-]  疲労破壊に対する安全率
 
 | 順番 | 決めること | 関数 | 解説 |
 | :-: | :-- | :-- | :-- |
-| 1 | 断面 | `rectangle`（長方形）、`hollow_rectangle`（中空長方形）、`circle`（円形）、`hollow_circle`（中空円形） | [2章](docs/2_sections.md) |
-| 2 | 梁の支え方 | `fixed_free`（片持ち梁）、`supported_supported`（両端単純支持梁）、`fixed_fixed`（両端固定梁） | [3章](docs/3_supports.md) |
+| 1 | 断面 | 基本の形：`rectangle`（長方形）、`hollow_rectangle`（中空長方形）、`circle`（円形）、`hollow_circle`（中空円形）、`ellipse`（楕円形）、`triangle`（三角形）、`trapezoid`（台形）<br>板を組み合わせた形：`t_shape`（T字形）、`inverted_u_shape`（逆U字形）、`inverted_l_shape`（逆L字形）、`i_shape`（I字形）、`h_shape`（H字形）、`c_shape`（コの字形） | [2章](docs/2_sections.md) |
+| 2 | 梁の支え方 | 1か所を押す：`fixed_free`（片持ち梁）、`supported_supported`（両端単純支持梁）、`fixed_fixed`（両端固定梁）<br>全体に力をかける（等分布荷重）：`fixed_free_distributed`、`supported_supported_distributed`、`fixed_fixed_distributed` | [3章](docs/3_supports.md) |
 | 3 | 応力（一発破壊） | `bending_stress`（曲げ応力と、一発破壊に対する安全率） | [4章](docs/4_strength.md) |
 | 4 | 疲労（疲労破壊） | `fatigue_one_way`（片振り。押しボタンのように、片側だけに力をかけて離す場合）、`fatigue_two_way`（両振り。左右に倒すレバーのように、反対側にも同じ力をかける場合）。どちらも、疲労破壊に対する安全率と、壊れるまでの回数を求める | [5章](docs/5_fatigue.md) |
 
