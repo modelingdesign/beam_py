@@ -1,6 +1,6 @@
 # 操作画面を、Web ページ（https://modelingdesign.github.io/tawami/）として公開する手順
 #
-# main に取り込むたびに、GitHub が用意したコンピューターが、下の steps を上から順に実行する。
+# main に取り込むたびに、GitHub が用意したコンピューターが、下の jobs（make と publish）の steps を、上から順に実行する。
 # どれかが失敗すると、そこで止まり、公開中のページは前のまま残る。結果は、リポジトリの Actions の画面で見られる。
 # 前もって、リポジトリの Settings → Pages の Source を「GitHub Actions」にしておく必要がある（1回だけ）。
 name: Web ページの公開
@@ -19,11 +19,8 @@ concurrency:                 # 続けて取り込んだときに、公開が重�
   group: web_page
 
 jobs:
-  publish:
+  make:                      # 1. ページを作って、確かめる
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
     steps:
       - name: リポジトリの中身を取り出す
         uses: actions/checkout@v6
@@ -76,6 +73,13 @@ jobs:
         with:
           path: web_page
 
+  publish:                   # 2. 公開する（渡したページは、すぐには見つからないことがあるので、1 と分けて、間を空ける）
+    needs: make              # 1 が成功したときだけ始める
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
       - name: 公開する
         id: publish
         uses: actions/deploy-pages@v4
