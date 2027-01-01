@@ -35,7 +35,7 @@
 [Python](https://www.python.org/)（3.11以上）を入れてから、次のように打つと、必要なライブラリも一緒に入ります（Mac では、`pip` の代わりに `pip3` と打ちます）。
 
 ```
-pip install https://github.com/modelingdesign/tawami/archive/refs/heads/main.zip
+pip install tawami
 ```
 
 次のように打つと、上と同じ画面がブラウザで開きます。終わるときは、打った所で Ctrl + C を押し、`(y/N)` と聞かれたら、y と Enter を押します。
@@ -44,7 +44,7 @@ pip install https://github.com/modelingdesign/tawami/archive/refs/heads/main.zip
 tawami
 ```
 
-`tawami` が見つからないと表示されるときは、代わりに `python -m tawami`（Mac では `python3 -m tawami`）と打ってください。
+`tawami` が見つからないと表示されるときは、代わりに `python -m tawami`（Mac では `python3 -m tawami`）と打ってください。新しい版に替えるときは、`pip install --upgrade tawami` と打ちます。
 
 ### プログラムを書いて使う
 
@@ -110,17 +110,14 @@ S-N曲線の係数 `a`、`b` は、材料や試験条件で変わり、片振り
 
 上から順に、1つずつ進めます。どの段階でも、`python -m pytest` が全部合格することを確かめます。
 
-### 1〜5（完了）
+### 1〜6（完了）
 
 1. ファイルを分ける
 2. グラフを足す（Plotly）
 3. 名前を `tawami` にそろえる
 4. 操作画面を作る（marimo）。日本語と英語を切り替えられる
 5. Web で公開する（GitHub Pages）。操作画面と解説が、main に取り込むたびに、自動で新しくなる
-
-### 6. ライブラリとして公開する（PyPI）
-
-公開の準備はできています。PyPI に登録すると、`pip install tawami` だけで入れられるようになります。登録と公開の手順は、解説の [PyPI への公開](https://modelingdesign.github.io/tawami/docs/program/release.html) にあります。版の番号は `0.1.0` から始めます。
+6. ライブラリとして公開する（[PyPI](https://pypi.org/project/tawami/)）。新しい版を公開する手順は、解説の [PyPI への公開](https://modelingdesign.github.io/tawami/docs/program/release.html) にある
 
 ## フォルダ構成
 
@@ -182,4 +179,4 @@ solve_beam(
 # h = 0.3777 [mm], F = 0.09177 [N], S = 3.886
 ```
 
-There are 13 section shapes, 3 kinds of supports with point or distributed loads, and one-way or two-way fatigue loading. Install it with the `pip install` command above (Python 3.11 or later). Then type `tawami` to open the calculator in your browser, and choose "English" at the top. The results are estimates: always confirm them with a prototype.
+There are 13 section shapes, 3 kinds of supports with point or distributed loads, and one-way or two-way fatigue loading. Install it with `pip install tawami` (Python 3.11 or later). Then type `tawami` to open the calculator in your browser, and choose "English" at the top. The results are estimates: always confirm them with a prototype.

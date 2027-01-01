@@ -50,7 +50,7 @@
 | [操作画面の仕組み](program/screen.md) | 数字を変えてから、判定と直し方が出るまで |
 | [材料、断面、文章の足し方](program/customize.md) | 自分でプログラムを直すときの手順 |
 | [Web ページの仕組み](program/web_page.md) | 操作画面と、この解説を公開する方法 |
-| [PyPI への公開](program/release.md) | 新しい版を、だれでも `pip install` で入れられるようにする手順（作者向け） |
+| [PyPI への公開](program/release.md) | `pip install tawami` で入る版を、新しくする手順（作者向け） |
 
 ## 使い方
 
@@ -66,7 +66,9 @@
 2. Windows なら「コマンド プロンプト」、Mac なら「ターミナル」を開いて、次のように打ちます（Mac では、`pip` の代わりに `pip3` と打ちます）。必要なライブラリも、一緒に入ります。
 
     ```
-    pip install https://github.com/modelingdesign/tawami/archive/refs/heads/main.zip
+    pip install tawami
     ```
 
 `tawami` と打っても見つからないと表示されるときは、代わりに `python -m tawami`（Mac では `python3 -m tawami`）と打ってください。
+
+新しい版に替えるときは、`pip install --upgrade tawami` と打ちます。
