@@ -7,13 +7,16 @@
 }
 
 /* 見出しと段落：上下の余白を小さくして、入力と結果が1画面に入るようにする */
-h1, h3 {
+h1, h2, h3 {
   margin: 0 !important;
   font-weight: bold !important;
   line-height: 1.4 !important;
 }
 h1 {
   font-size: min(1.45rem, 5.4vw) !important;    /* スマートフォンでは、画面の幅に合わせて小さくする（vw：画面の幅の 1/100） */
+}
+h2 {
+  font-size: 1.15rem !important;
 }
 h3 {
   font-size: 1rem !important;
@@ -299,11 +302,17 @@ td strong {
   background: #e8eef6 !important;
 }
 
-/* 計算の式：4つのまとまりに分けて、広い画面では2列に並べる */
+/* 計算の式：4つのまとまりに分けて、広い画面では2列に並べる（columns：1列の幅と、列の数。左の列の下まで来たら、右の列へ続く） */
+[data-cell-name="equations"] .paragraph {
+  margin: 2px 0;
+}
 .formula-blocks {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 510px), 1fr));
-  gap: 12px 24px;
+  columns: 480px 2;
+  column-gap: 24px;
+}
+.formula-blocks > div {
+  break-inside: avoid;    /* 1つのまとまりを、左右の列に分けない */
+  padding-bottom: 10px;
 }
 .calculation {
   padding: 6px 12px 10px;

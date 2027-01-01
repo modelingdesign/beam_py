@@ -19,11 +19,11 @@ from tawami.strength import bending_stress                   # 応力（一発�
 from tawami.solver import calculate_beam                     # 計算だけをする関数
 from tawami.plots import count_text                          # 回数を、読みやすい文字にする関数
 
-# 「求める」を選べる変数。2つ選んだときは、この並びで後ろにある方（例：h）を、安全率の目標に合わせて決める
-# 前にある方（例：F）は、それに合わせて後から決まる
-# 弾性率や引張強さは、材料で決まっていて変えにくいので、入れない。安全率 S と S_f は、いつも求めるので、ここには書かない
+# 「求める」を選べる変数。安全率のほかに2つ以上選んだときは、この並びで一番前にある変数（例：F）が、ほかの値に合わせて、最後に決まる
+# 弾性率や引張強さは、材料で決まっていて変えにくいので、入れない
 # 横の板の厚み t_f は、T字形などで答えが見つからないことがあるので、入れない（厚みを変えても、曲がりにくさがほとんど変わらない所があるため）
-UNKNOWN_ORDER = ["F", "delta", "w_in", "w_narrow", "w", "t_w", "h_in", "h", "d_in", "d", "l", "N"]
+UNKNOWN_ORDER = ["F", "delta", "w_in", "w_narrow", "w", "t_w", "h_in", "h", "d_in", "d", "l", "N", "S", "S_f"]
+FACTOR_NAMES = ["S", "S_f"]                                  # 2つの安全率（一発破壊と、疲労破壊）
 
 
 def calculate_design(design, S, S_f):
@@ -65,21 +65,28 @@ def check_sizes(section, values):
             raise ValueError(f"{inside_text} {count*values[inside_name]:.4g} [mm] を、{outside_text} {values[outside_name]:.4g} [mm] より小さくしてください。")
 
 
+def without_factors(unknown_names):
+    """知りたい値の変数名のリストから、安全率を除いて返す（例：["F", "h", "S", "S_f"] → ["F", "h"]）"""
+    return [variable_name for variable_name in unknown_names if variable_name not in FACTOR_NAMES]
+
+
 def solve_design(design, unknown_names, target_S, target_S_f):
     """知りたい値を求めて、[知りたい値が1つだけ残った design, 結果の表] を返す
 
-    unknown_names：知りたい値の変数名を、UNKNOWN_ORDER の順に並べたリスト（1つか2つ）
-    1つのとき：2つの安全率も計算する。2つのとき：安全率の目標に合わせて、2つとも求める
+    unknown_names：知りたい値の変数名を、UNKNOWN_ORDER の順に並べたリスト（3つか4つ）。数字で決めた安全率は、入れずに、design["S"] か design["S_f"] に書いておく
+    3つのとき：そのまま連立方程式を解く
+    4つのとき：安全率のほかに2つ求めるには、式が1本足りない。そこで、2つの安全率が、両方とも目標以上になるように求める
     """
-    if len(unknown_names) == 1:
-        design = {**design, unknown_names[0]: unknown1}                             # {**辞書, 名前: 値}：辞書を写して、1つだけ替える
-        table = calculate_design(design, S=unknown2, S_f=unknown3)
+    unknowns = dict(zip(unknown_names, [unknown1, unknown2, unknown3]))             # {"F": unknown1, …}（zip：2つのリストから、1つずつ取り出して組にする）
+    unknown_design = {**design, **unknowns}                                         # design を写して、知りたい値だけを unknown1 などに替える
+    if len(unknown_names) == 3:
+        table = calculate_design(unknown_design, S=unknown_design["S"], S_f=unknown_design["S_f"])
     else:
-        first_name, second_name = unknown_names
-        table = solve_for_targets({**design, first_name: unknown1, second_name: unknown2}, target_S, target_S_f)
-        design = {**design, first_name: unknown1, second_name: table.loc[second_name, "値"]}
+        table = solve_for_targets(unknown_design, target_S, target_S_f)
     check_sizes(design["section"], table["値"])
-    return design, table
+    other_names = without_factors(unknown_names)
+    solved_values = {variable_name: table.loc[variable_name, "値"] for variable_name in other_names}    # 求めた値
+    return {**design, **solved_values, other_names[0]: unknown1}, table             # 一番前の1つだけを、知りたい値のまま残す（直し方やグラフで、値を変えながら計算し直すため）
 
 
 def judge(design, table, target_S, target_S_f):

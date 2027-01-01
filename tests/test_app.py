@@ -13,7 +13,7 @@ def test_first_screen():
     """開いたときの値（ボタンの設計例の2節）で、画面の全部のセルが動き、「壊れます」の判定になるか"""
     outputs, variables = app.app.run()                      # 画面に出すものと、セルで作った変数が返る
     assert variables["color"] == "danger"
-    assert variables["unknown_names"] == ["F"]              # 最初は、押す力だけに「求める」のチェックが付いている
+    assert variables["unknown_names"] == ["F", "S", "S_f"]  # 最初は、押す力と、2つの安全率に「求める」のチェックが付いている
     assert len(variables["limits"]) == 3                    # 直し方は、長さ、高さ、たわみの3つ
 
 
@@ -28,7 +28,7 @@ def test_all_choices():
                 "E": material["E"], "sigma_B": material["sigma_B"], "fatigue": tawami.fatigue_one_way, "a": 1.9, "b": 0.15,
             }
             for unknown_name in ["F", "delta"]:
-                solved_design, table = advice.solve_design(design, [unknown_name], target_S=2, target_S_f=1.5)
+                solved_design, table = advice.solve_design(design, [unknown_name, "S", "S_f"], target_S=2, target_S_f=1.5)
                 assert table.loc["S", "値"] > 0
 
 
@@ -41,13 +41,18 @@ def test_checked_names():
 
 
 def test_unknown_count():
-    """「求める」が1つも無いときと、3つ以上のときに、直し方を書いて止まるか"""
-    app.check_unknown_count(["F"])
-    app.check_unknown_count(["F", "h"])
-    with pytest.raises(ValueError, match="1つも付いていません"):
-        app.check_unknown_count([])
-    with pytest.raises(ValueError, match="「押す力」、「断面の高さ」、「梁の長さ」に付いています"):    # どれに付いているかも、書いてあるか
-        app.check_unknown_count(["F", "h", "l"])
+    """「求める」の数が合うときは、そのまま進み、合わないときは、直し方を書いて止まるか"""
+    for unknown_names in [["F", "S", "S_f"], ["F", "h", "S", "S_f"], ["F", "h", "S"], ["F", "h", "S_f"], ["F", "h", "N"]]:    # 安全率に数字を入れた分だけ、ほかの値を求められる
+        app.check_unknown_count(unknown_names)
+    for unknown_names, words in [
+        [["S", "S_f"], "1つも付いていません"],
+        [["F", "h", "l", "S", "S_f"], "2つまでです。いま、「押す力」、「断面の高さ」、「梁の長さ」に付いています"],    # どれに付いているかも、書いてあるか
+        [["F", "S"], "あと1つ、「求める」を付けてください"],
+        [["F"], "あと2つ、「求める」を付けてください"],
+        [["F", "h", "l", "S"], "多すぎます。いま、安全率のほかに、「押す力」、「断面の高さ」、「梁の長さ」に付いています"],
+    ]:
+        with pytest.raises(ValueError, match=words):
+            app.check_unknown_count(unknown_names)
 
 
 def test_read_number():

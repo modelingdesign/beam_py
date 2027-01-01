@@ -1,7 +1,7 @@
 """計算できないときに、理由と、どうすれば計算できるかを調べる（操作画面で使う）
 
 値を少しずつ変えながら計算し直して、安全率や力が、どこからどこまで動くのかを見る。
-design には、advice.py の最初に書いてある形の辞書を渡す。「求める」を付けた値にも、unknown1 ではなく、欄に残っている数値を入れておく。
+design には、advice.py の最初に書いてある形の辞書に、安全率の "S" と "S_f" も足して渡す。「求める」を付けた値にも、unknown1 ではなく、欄に残っている数値を入れておく。
 """
 from tawami.plots import count_text                              # 回数を、読みやすい文字にする関数
 from tawami.screen import advice                                 # 答えの求め方
@@ -67,22 +67,33 @@ def range_text(numbers):
 
 
 def explain_trouble(design, unknown_names, target_S, target_S_f):
-    """計算できない理由を、画面に出す文にして返す（unknown_names：「求める」を付けた変数名のリスト。1つか2つ）"""
-    solved_name, changed_name = unknown_names[0], unknown_names[-1]                # 2つのとき：後ろにある方は、安全率の目標に合わせて決める。前にある方は、それに合わせて後から決まる
+    """計算できない理由を、画面に出す文にして返す（unknown_names：「求める」を付けた変数名のリスト。数字で決めた安全率は、入っていない）"""
+    other_names = advice.without_factors(unknown_names)
+    typed_names = [factor_name for factor_name in advice.FACTOR_NAMES if factor_name not in unknown_names]    # 数字で決めた安全率
+    solved_name = other_names[0]                                                   # ほかの値に合わせて、最後に決まる変数名
+    changed_name = other_names[1] if len(typed_names) == 2 else other_names[-1]    # 安全率に合わせて決める変数名（安全率を2つとも決めたときは、繰り返し回数が後ろに入るので、真ん中を見る）
     if solved_name not in ["F", "delta"]:                                          # 力とたわみの、両方に数字が入っているとき
         mismatch_text = explain_force_mismatch(design, solved_name)
-        if mismatch_text != "" or len(unknown_names) == 1:
+        if mismatch_text != "" or len(other_names) == 1:
             return mismatch_text
     results = try_values(design, changed_name, solved_name)
     meaning = VARIABLE_INFO[changed_name][1]
     if results == []:
         return f"「{meaning}」をどう変えても、ほかの欄の数字に合いません。"
+    if len(typed_names) == 2 and "N" not in other_names:                           # 安全率を2つとも決めて、回数も決まっているとき
+        last_table = results[-1][1]
+        matching_S_f = design["S"]*last_table.loc["S_f", "値"]/last_table.loc["S", "値"]    # S を決めたときの S_f（寸法を変えても、2つの比は変わらない）
+        return f"材料と繰り返し回数が決まっていると、S を決めれば、S_f も決まります。S が {design['S']:g} のとき、S_f は {advice.factor_text(matching_S_f)} なので、欄に入れた {design['S_f']:g} にはなりません。「繰り返し回数」か、どちらかの安全率に、「求める」を付けてください。"
+
     S_text, S_f_text = range_text([table.loc["S", "値"] for value, table in results]), range_text([table.loc["S_f", "値"] for value, table in results])
     smallest_text, largest_text = value_text(changed_name, results[0][0]), value_text(changed_name, results[-1][0])    # 試した値の範囲
     if smallest_text == largest_text:
         tried_text = f"「{meaning}」が {smallest_text} くらいのときしか、ほかの欄の数字に合いません。そのとき"
     else:
         tried_text = f"「{meaning}」を {smallest_text} から {largest_text} まで変えても"
+    if typed_names != []:                                                          # 安全率を、数字で決めたとき
+        typed_name = typed_names[0]
+        return f"{tried_text}、安全率 {typed_name} は {S_text if typed_name == 'S' else S_f_text} で、欄に入れた {design[typed_name]:g} になりません。"
     if min(table.loc["S", "値"]/target_S for value, table in results) >= 1 and min(table.loc["S_f", "値"]/target_S_f for value, table in results) >= 1:
         return f"{tried_text}、安全率は、S が {S_text}、S_f が {S_f_text} で、いつも目標以上です。ちょうど目標になる値は無いので、「求める」を外して、好きな数字を入れてください。"
     return f"{tried_text}、安全率は、S が {S_text}、S_f が {S_f_text} にしかならず、目標（S は {target_S:g} 以上、S_f は {target_S_f:g} 以上）に届きません。"
@@ -90,11 +101,12 @@ def explain_trouble(design, unknown_names, target_S, target_S_f):
 
 def find_alternatives(design, unknown_names, target_S, target_S_f):
     """「求める」を1つだけ、別の値に付け替えれば計算できる組み合わせを探して、[外す変数名, 付ける変数名, 結果の表] のリストを返す（多くても3つ）"""
-    added_names = ["l", "delta", "F", "h", "d", "w", "t_w"]                        # 付け替える先を、試す順に並べる（計算できることの多いものから）
-    if len(unknown_names) == 1:                                                    # 力とたわみの両方に数字が入っているときは、まず、そのどちらかを試す
+    other_names = advice.without_factors(unknown_names)
+    added_names = ["l", "delta", "F", "h", "d", "w", "t_w", "N"]                   # 付け替える先を、試す順に並べる（計算できることの多いものから）
+    if len(other_names) == 1:                                                      # 力とたわみの両方に数字が入っているときは、まず、そのどちらかを試す
         added_names = ["F", "delta", "l", "h", "d", "w", "t_w"]
     alternatives = []
-    for removed_name in reversed(unknown_names):                                   # 後ろにある方から、付け替えてみる
+    for removed_name in reversed(other_names):                                     # 後ろにある方から、付け替えてみる
         for added_name in added_names:
             if added_name not in design or added_name in unknown_names or len(alternatives) == 3:
                 continue
@@ -103,7 +115,8 @@ def find_alternatives(design, unknown_names, target_S, target_S_f):
                 new_design, table = advice.solve_design(design, new_names, target_S, target_S_f)
             except ValueError:                                                     # これに替えても、計算できない
                 continue
-            answer_ratios = [table.loc[variable_name, "値"]/design[variable_name] for variable_name in new_names]
-            if 0.05 < min(answer_ratios) and max(answer_ratios) < 20:              # 今の欄の数字と、けたが違いすぎる答えは、すすめない
-                alternatives.append([removed_name, added_name, table])
+            answer_ratios = [table.loc[variable_name, "値"]/design[variable_name] for variable_name in advice.without_factors(new_names) if variable_name != "N"]
+            if min(answer_ratios) < 0.05 or max(answer_ratios) > 20 or table.loc["N", "値"] < 1000:    # 今の欄の数字と、けたが違いすぎる答えと、回数が少なすぎる答え（S-N曲線が当てにならない）は、すすめない
+                continue
+            alternatives.append([removed_name, added_name, table])
     return alternatives
