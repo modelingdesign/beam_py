@@ -9,7 +9,7 @@
 断面、支え方、応力、疲労の計算をする関数を選んで並べ、知りたい値を `unknown1` などと書いて指定すると、連立方程式を解いて答えを出します。寸法から安全率を求めることも、安全率から寸法を求めることもできます。
 
 特に、梁に見立てたボタンの強度設計を主眼に置いています。
-計算の考え方、設計例、プログラムの中身は、**[解説](https://modelingdesign.github.io/tawami/docs/)** で説明しています（同じものを、[GitHub でも読めます](docs/README.md)）。
+計算の考え方、設計例、プログラムの中身は、**[解説](https://modelingdesign.github.io/tawami/docs/)** で説明しています（同じものを、[GitHub でも読めます](https://github.com/modelingdesign/tawami/blob/main/docs/README.md)）。
 
 ## 使い方
 
@@ -26,31 +26,29 @@
 - **安全率を知りたいとき**：断面の寸法、長さ、たわみに数字を入れ、「押す力」だけにチェックを付けます（最初の状態）。力が決まっているときは、「押す力」の代わりに「たわみ」にチェックを付けます。
 - **断面の高さや、梁の長さを知りたいとき**：「断面の高さ」か「梁の長さ」にも、チェックを付けます。安全率の目標を満たす値が求まります。
 
-具体的な使い方は、設計例の [板バネ式ボタン](docs/examples/button.md#7-プログラムと操作画面で求める) と、[棚板](docs/examples/shelf.md#6-プログラムと操作画面で求める) にあります。
+画面を使って寸法を決める手順は、設計例の [板バネ式ボタン](https://modelingdesign.github.io/tawami/docs/examples/button.html#2-操作画面で寸法を決める) と、[棚板](https://modelingdesign.github.io/tawami/docs/examples/shelf.html#2-操作画面で板厚を決める) で、順に説明しています。
 
-<img src="docs/figures/app_screen.png" width="720" alt="tawami の操作画面。一番上に、使い方と、計算に入っていないことの注意がある。断面、支え方と力、一発破壊、疲労破壊のそれぞれに、入力欄と「求める」のチェック、計算の式と答えがあり、その下に「壊れます」という判定と、直し方が出ている">
+<img src="https://raw.githubusercontent.com/modelingdesign/tawami/main/docs/figures/app_screen.png" width="720" alt="tawami の操作画面。一番上に、使い方と、計算に入っていないことの注意がある。断面、支え方と力、一発破壊、疲労破壊のそれぞれに、入力欄と「求める」のチェック、計算の式と答えがあり、その下に「壊れます」という判定と、直し方が出ている">
 
 ### 同じ画面を、自分の PC で開く
 
-最初に、必要なライブラリを入れます。
+[Python](https://www.python.org/)（3.11以上）を入れてから、次のように打つと、必要なライブラリも一緒に入ります（Mac では、`pip` の代わりに `pip3` と打ちます）。
 
 ```
-pip install -r requirements.txt
+pip install https://github.com/modelingdesign/tawami/archive/refs/heads/main.zip
 ```
 
-このリポジトリの一番上のフォルダ（`example.py` のある所）で次のように打つと、上と同じ画面がブラウザで開きます。終わるときは、打った所で Ctrl + C を押し、`(y/N)` と聞かれたら、y と Enter を押します。
+次のように打つと、上と同じ画面がブラウザで開きます。終わるときは、打った所で Ctrl + C を押し、`(y/N)` と聞かれたら、y と Enter を押します。
 
 ```
-python -m marimo run tawami/screen/app.py
+tawami
 ```
+
+`tawami` が見つからないと表示されるときは、代わりに `python -m tawami`（Mac では `python3 -m tawami`）と打ってください。
 
 ### プログラムを書いて使う
 
-ライブラリの入れ方は、上と同じです。`example.py` を実行すると、使用例の計算結果が表示され、グラフがブラウザで開きます。
-
-```
-python example.py
-```
+入れ方は、上と同じです。入れた後は、どのフォルダからでも、`from tawami import *` と書いて使えます。使用例は、[example.py](https://github.com/modelingdesign/tawami/blob/main/example.py) にまとめてあります。
 
 自分の値で計算するときは、`solve_beam` の中に、断面、支え方、一発破壊、疲労破壊の関数を、次のように1行に1つずつ書きます。分かっている値には数値を、知りたい値には `unknown1`、`unknown2`、`unknown3` を書きます。
 
@@ -76,18 +74,18 @@ S    2.096  [-]  一発破壊に対する安全率
 S_f 0.8093  [-]  疲労破壊に対する安全率
 ```
 
-`S_f` が1より小さいので、この寸法では、100万回押す前に疲労で壊れる計算になります。寸法の見直し方は、[ボタンの設計例の4節](docs/examples/button.md#4-100万回押しても壊れない形状の設計例) にあります。
+`S_f` が1より小さいので、この寸法では、100万回押す前に疲労で壊れる計算になります。寸法の見直し方は、[ボタンの設計例](https://modelingdesign.github.io/tawami/docs/examples/button.html#2-操作画面で寸法を決める) にあります。
 
 ## グラフ
 
 計算の結果を渡すと、グラフを返します。後ろに `.show()` を付けると、ブラウザで開きます。操作画面のグラフも、同じ関数で作っています。
 
-| グラフ | 関数 | わかること | 見方 |
+| グラフ | 関数 | 分かること | 見方 |
 | :-- | :-- | :-- | :-- |
-| せん断力図と、曲げモーメント図 | `plot_beam_forces` | 力が、梁のどこで大きくなるか | [3.3節](docs/theory/3_supports.md#33-せん断力図と曲げモーメント図) |
-| 修正グッドマン線図 | `plot_goodman` | 梁の応力が、壊れない範囲に入っているか | [5.9節](docs/theory/5_fatigue.md#59-グラフの見方) |
-| S-N曲線 | `plot_sn_curve` | 繰り返し回数に対して、応力にどのくらい余裕があるか | [5.9節](docs/theory/5_fatigue.md#59-グラフの見方) |
-| 寸法を変えたときの安全率 | `plot_safety_factors` | どの寸法なら、安全率の目標を満たすか | [7.5節](docs/theory/7_dimensions.md#75-プログラムで寸法を決める) |
+| せん断力図と、曲げモーメント図 | `plot_beam_forces` | 力が、梁のどこで大きくなるか | [3.3節](https://modelingdesign.github.io/tawami/docs/theory/3_supports.html#33-せん断力図と曲げモーメント図) |
+| 修正グッドマン線図 | `plot_goodman` | 梁の応力が、壊れない範囲に入っているか | [5.9節](https://modelingdesign.github.io/tawami/docs/theory/5_fatigue.html#59-グラフの見方) |
+| S-N曲線 | `plot_sn_curve` | 繰り返し回数に対して、応力にどのくらい余裕があるか | [5.9節](https://modelingdesign.github.io/tawami/docs/theory/5_fatigue.html#59-グラフの見方) |
+| 寸法を変えたときの安全率 | `plot_safety_factors` | どの寸法なら、安全率の目標を満たすか | [7.5節](https://modelingdesign.github.io/tawami/docs/theory/7_dimensions.html#75-プログラムで寸法を決める) |
 
 ## 関数と、解説の対応
 
@@ -95,18 +93,18 @@ S_f 0.8093  [-]  疲労破壊に対する安全率
 
 | 順番 | 決めること | 関数 | 解説 |
 | :-: | :-- | :-- | :-- |
-| 1 | 断面 | 基本の形：`rectangle`（長方形）、`hollow_rectangle`（中空長方形）、`circle`（円形）、`hollow_circle`（中空円形）、`ellipse`（楕円形）、`triangle`（三角形）、`trapezoid`（台形）<br>板を組み合わせた形：`t_shape`（T字形）、`inverted_u_shape`（逆U字形）、`inverted_l_shape`（逆L字形）、`i_shape`（I字形）、`h_shape`（H字形）、`c_shape`（コの字形） | [2章](docs/theory/2_sections.md) |
-| 2 | 梁の支え方 | 1か所を押す：`fixed_free`（片持ち梁）、`supported_supported`（両端単純支持梁）、`fixed_fixed`（両端固定梁）<br>全体に力をかける（等分布荷重）：`fixed_free_distributed`、`supported_supported_distributed`、`fixed_fixed_distributed` | [3章](docs/theory/3_supports.md) |
-| 3 | 応力（一発破壊） | `bending_stress`（曲げ応力と、一発破壊に対する安全率） | [4章](docs/theory/4_strength.md) |
-| 4 | 疲労（疲労破壊） | `fatigue_one_way`（片振り。押しボタンのように、片側だけに力をかけて離す場合）、`fatigue_two_way`（両振り。左右に倒すレバーのように、反対側にも同じ力をかける場合）。どちらも、疲労破壊に対する安全率と、壊れるまでの回数を求める | [5章](docs/theory/5_fatigue.md) |
+| 1 | 断面 | 基本の形：`rectangle`（長方形）、`hollow_rectangle`（中空長方形）、`circle`（円形）、`hollow_circle`（中空円形）、`ellipse`（楕円形）、`triangle`（三角形）、`trapezoid`（台形）<br>板を組み合わせた形：`t_shape`（T字形）、`inverted_u_shape`（逆U字形）、`inverted_l_shape`（逆L字形）、`i_shape`（I字形）、`h_shape`（H字形）、`c_shape`（コの字形） | [2章](https://modelingdesign.github.io/tawami/docs/theory/2_sections.html) |
+| 2 | 梁の支え方 | 1か所を押す：`fixed_free`（片持ち梁）、`supported_supported`（両端単純支持梁）、`fixed_fixed`（両端固定梁）<br>全体に力をかける（等分布荷重）：`fixed_free_distributed`、`supported_supported_distributed`、`fixed_fixed_distributed` | [3章](https://modelingdesign.github.io/tawami/docs/theory/3_supports.html) |
+| 3 | 応力（一発破壊） | `bending_stress`（曲げ応力と、一発破壊に対する安全率） | [4章](https://modelingdesign.github.io/tawami/docs/theory/4_strength.html) |
+| 4 | 疲労（疲労破壊） | `fatigue_one_way`（片振り。押しボタンのように、片側だけに力をかけて離す場合）、`fatigue_two_way`（両振り。左右に倒すレバーのように、反対側にも同じ力をかける場合）。どちらも、疲労破壊に対する安全率と、壊れるまでの回数を求める | [5章](https://modelingdesign.github.io/tawami/docs/theory/5_fatigue.html) |
 
-解説には、ほかに [1章 設計の考え方の概要](docs/theory/1_overview.md)、[6章 材料の値](docs/theory/6_materials.md)、[7章 寸法の決め方](docs/theory/7_dimensions.md)、設計例（[板バネ式ボタン](docs/examples/button.md)、[棚板](docs/examples/shelf.md)）、[プログラムの解説](docs/program/flow.md) があります。全部の一覧は、[解説の目次](docs/README.md) にあります。
+解説には、ほかに [1章 設計の考え方の概要](https://modelingdesign.github.io/tawami/docs/theory/1_overview.html)、[6章 材料の値](https://modelingdesign.github.io/tawami/docs/theory/6_materials.html)、[7章 寸法の決め方](https://modelingdesign.github.io/tawami/docs/theory/7_dimensions.html)、設計例（[板バネ式ボタン](https://modelingdesign.github.io/tawami/docs/examples/button.html)、[棚板](https://modelingdesign.github.io/tawami/docs/examples/shelf.html)）、[プログラムの解説](https://modelingdesign.github.io/tawami/docs/program/flow.html) があります。全部の一覧は、[解説の目次](https://modelingdesign.github.io/tawami/docs/) にあります。
 
-計算結果は目安です。人のけがや事故につながる部品は、この計算だけで決めないでください。計算が使える梁の形は [解説の3.4節](docs/theory/3_supports.md#34-梁の式が使える範囲) に、計算に入っていないことは [7.6節](docs/theory/7_dimensions.md#76-計算した後に確かめること) にまとめてあります。
+計算結果は目安です。人のけがや事故につながる部品は、この計算だけで決めないでください。計算が使える梁の形は [解説の3.4節](https://modelingdesign.github.io/tawami/docs/theory/3_supports.html#34-梁の式が使える範囲) に、計算に入っていないことは [7.6節](https://modelingdesign.github.io/tawami/docs/theory/7_dimensions.html#76-計算した後に確かめること) にまとめてあります。
 
-S-N曲線の係数 `a`、`b` は、材料や試験条件で変わり、片振り用と両振り用でも違います。代表的な材料の値と出典は、[解説の6.1節](docs/theory/6_materials.md#61-代表的な材料のs-n曲線の係数) と [6.4節](docs/theory/6_materials.md#64-弾性率と引張強さの目安) にあります。使う銘柄の試験データがあれば、その値を入れ、最後は試作品で確かめてください。
+S-N曲線の係数 `a`、`b` は、材料や試験条件で変わり、片振り用と両振り用でも違います。代表的な材料の値と出典は、[解説の6.1節](https://modelingdesign.github.io/tawami/docs/theory/6_materials.html#61-代表的な材料のs-n曲線の係数) と [6.4節](https://modelingdesign.github.io/tawami/docs/theory/6_materials.html#64-弾性率と引張強さの目安) にあります。使う銘柄の試験データがあれば、その値を入れ、最後は試作品で確かめてください。
 
-割れる前に、曲がったまま元に戻らなくなることもあります。これを防ぐための、安全率の目標の決め方は、[解説の4.5節](docs/theory/4_strength.md#45-元に戻る限界と安全率の目標) にあります。
+割れる前に、曲がったまま元に戻らなくなることもあります。これを防ぐための、安全率の目標の決め方は、[解説の4.5節](https://modelingdesign.github.io/tawami/docs/theory/4_strength.html#45-元に戻る限界と安全率の目標) にあります。
 
 ## 今後の予定
 
@@ -122,15 +120,15 @@ S-N曲線の係数 `a`、`b` は、材料や試験条件で変わり、片振り
 
 ### 6. ライブラリとして公開する（PyPI）
 
-- `pip install tawami` で入れられるようにする。入れた後に `tawami` と打つと、操作画面が開くようにする。
-- 版の番号は `0.1.0` から始める。
+公開の準備はできています。PyPI に登録すると、`pip install tawami` だけで入れられるようになります。登録と公開の手順は、解説の [PyPI への公開](https://modelingdesign.github.io/tawami/docs/program/release.html) にあります。版の番号は `0.1.0` から始めます。
 
-### フォルダ構成（6まで終わったときの形）
+## フォルダ構成
 
 ```
 tawami/                 リポジトリ
 ├─ tawami/              計算とグラフと操作画面（ライブラリになる部分）。すぐ下にあるのは、計算とグラフのファイル
 │  ├─ __init__.py       下のファイルの関数を集めて、「import tawami」だけで使えるようにする
+│  ├─ __main__.py       「tawami」と打ったときに、操作画面を開く
 │  ├─ variables.py      unknown1 などの変数と、結果の表に出す単位と意味
 │  ├─ sections.py       断面
 │  ├─ supports.py       梁の支え方
@@ -149,10 +147,13 @@ tawami/                 リポジトリ
 │     ├─ app.css        画面の見た目（文字の大きさ、色、並べ方）
 │     └─ web_preparing.html    Web ページで、使えるようになるまでの間に出す案内
 ├─ example.py           使用例
-├─ .github/workflows/web_page.yml    Web ページを公開する手順（GitHub のコンピューターが実行する）
-├─ pyproject.toml       ライブラリの名前や版（6で作る）
+├─ .github/workflows/   公開の手順（GitHub のコンピューターが実行する）
+│  ├─ web_page.yml      操作画面と解説を、Web ページとして公開する
+│  └─ pypi.yml          PyPI に公開する
+├─ pyproject.toml       ライブラリとして配るための設定（名前、版の番号、一緒に入れるライブラリ）
+├─ requirements.txt     プログラムを直すときに使うライブラリ
 ├─ zensical.toml        解説を Web ページに直す道具の設定
-├─ tests/               計算結果が変わっていないか、英語の書き忘れが無いか、Web ページが動くかの確認
+├─ tests/               計算結果が変わっていないか、英語の書き忘れが無いか、Web ページが動くかなどの確認
 └─ docs/                解説（README.md が目次）
    ├─ theory/           計算の考え方（1_overview.md から、番号の順に読む）
    ├─ examples/         設計例（板バネ式ボタン、棚板）
@@ -160,3 +161,25 @@ tawami/                 リポジトリ
    ├─ figures/          解説の図
    └─ web/              解説を Web ページに直すときに使うファイル
 ```
+
+## In English
+
+tawami is a Python library for checking whether a beam will break, and for finding its dimensions. Write the values you know, and write `unknown1`, `unknown2`, and so on for the values you want to find. tawami then solves the beam, stress, and fatigue equations together.
+
+```python
+from tawami import *
+
+solve_beam(
+    # section: width w [mm], height h [mm]
+    rectangle(w=5, h=unknown1),
+    # cantilever: elastic modulus E [MPa], length l [mm], deflection delta [mm], force F [N]
+    fixed_free(E=2300, l=15, delta=2, F=unknown2),
+    # single load: tensile strength sigma_B [MPa], safety factor S
+    bending_stress(sigma_B=45, S=unknown3),
+    # fatigue: S-N curve coefficients a and b, number of cycles N, safety factor S_f
+    fatigue_one_way(a=1.9, b=0.15, N=1e6, S_f=1.5),
+)
+# h = 0.3777 [mm], F = 0.09177 [N], S = 3.886
+```
+
+There are 13 section shapes, 3 kinds of supports with point or distributed loads, and one-way or two-way fatigue loading. Install it with the `pip install` command above (Python 3.11 or later). Then type `tawami` to open the calculator in your browser, and choose "English" at the top. The results are estimates: always confirm them with a prototype.

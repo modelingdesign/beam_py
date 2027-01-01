@@ -10,7 +10,7 @@ from tawami.screen import advice, app                       # 答えの求め方
 
 
 def test_first_screen():
-    """開いたときの値（ボタンの設計例の3節）で、画面の全部のセルが動き、「壊れます」の判定になるか"""
+    """開いたときの値（ボタンの設計例の2節）で、画面の全部のセルが動き、「壊れます」の判定になるか"""
     outputs, variables = app.app.run()                      # 画面に出すものと、セルで作った変数が返る
     assert variables["color"] == "danger"
     assert variables["unknown_names"] == ["F"]              # 最初は、押す力だけに「求める」のチェックが付いている
@@ -35,7 +35,7 @@ def test_all_choices():
 def test_checked_names():
     """「求める」にチェックが付いた値だけを、決まった順番で返すか。選んでいない断面の寸法は、含めないか"""
     rectangle_button, circle_button = list(app.SECTIONS)[0], list(app.SECTIONS)[2]
-    checks = marimo.ui.dictionary({variable_name: marimo.ui.checkbox(value=(variable_name in ["h", "F"])) for variable_name in advice.UNKNOWN_ORDER})
+    checks = {variable_name: marimo.ui.checkbox(value=(variable_name in ["h", "F"])) for variable_name in advice.UNKNOWN_ORDER}
     assert app.checked_names(checks, rectangle_button) == ["F", "h"]
     assert app.checked_names(checks, circle_button) == ["F"]                                         # 円形には、高さ h が無い
 

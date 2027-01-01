@@ -1,0 +1,81 @@
+# tawami を、PyPI（Python のライブラリの配布所）に公開する手順。始め方は docs/program/release.md に書いてある
+#
+# GitHub の Releases の画面で、新しい版を公開すると動く。どれかが失敗すると、そこで止まり、PyPI には何も出ない
+# 合言葉（トークン）は使わない。PyPI に「このリポジトリの、この手順から送る」と登録しておくと、GitHub が本人だと証明する
+name: PyPI への公開
+
+on:
+  release:
+    types: [published]       # Releases で、新しい版を公開したとき
+  workflow_dispatch:         # Actions の画面の「Run workflow」を押したとき（練習用。下の publish は動かないので、公開はされない）
+
+permissions:                 # この手順に許すこと
+  contents: read             # リポジトリの中身を読む
+
+jobs:
+  build:                     # 1. 配布するファイルを作って、確かめる
+    runs-on: ubuntu-latest
+    steps:
+      - name: リポジトリの中身を取り出す
+        uses: actions/checkout@v6
+
+      - name: Python を用意する
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Releases に書いた番号が、pyproject.toml の番号と同じかを確かめる（例：v0.1.0 と 0.1.0）
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          echo "Releases：$TAG、pyproject.toml：$VERSION"
+          test "$TAG" = "v$VERSION"
+
+      - name: テストをする
+        run: |
+          pip install -r requirements.txt
+          python -m pytest
+
+      - name: 配布するファイルを作る
+        # twine check：作ったファイルの形と、書いてある情報（名前や版など）に、間違いが無いかを調べる
+        run: |
+          pip install build twine
+          python -m build
+          twine check --strict dist/*
+
+      - name: まっさらな環境に入れて、計算と画面が動くかを確かめる
+        # 使うライブラリの書き忘れや、入れ忘れたファイルがあれば、ここで見つかる（リポジトリの中身を使わないように、別のフォルダで動かす）
+        run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/pip install dist/*.whl
+          cd /tmp
+          clean/bin/python -c "from tawami import *; solve_beam(rectangle(w=5, h=0.7), fixed_free(E=2300, l=15, delta=2, F=unknown1))"
+          clean/bin/python -c "from tawami.screen.app import app; app.run(); print('画面のセルが、全部動いた')"
+          (timeout 25 clean/bin/tawami || true) &    # 「tawami」と打って、操作画面を開く（25秒たったら終える）
+          sleep 15
+          curl --fail --silent --output /dev/null http://localhost:2718 && echo "「tawami」で、画面が開いた"
+
+      - name: 配布するファイルを渡す
+        uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: dist
+
+  publish:                   # 2. PyPI に公開する
+    needs: build             # 1 が成功したときだけ始める
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    environment: pypi        # PyPI に登録するときの「Environment name」と同じ名前にする
+    permissions:
+      id-token: write        # このリポジトリからの公開だと、証明する
+    steps:
+      - name: 配布するファイルを受け取る
+        uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: dist
+
+      - name: 公開する
+        uses: pypa/gh-action-pypi-publish@release/v1
