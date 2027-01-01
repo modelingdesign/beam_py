@@ -10,18 +10,22 @@ from tawami.screen import advice, trouble                   # 答えの求め方
 FIRST_DESIGN = {
     "section": tawami.rectangle, "size_names": ["w", "h"], "w": 3.4, "h": 0.9,
     "support": tawami.fixed_free, "E": 2300, "l": 10, "delta": 0.7, "F": 1,
-    "sigma_B": 45, "fatigue": tawami.fatigue_one_way, "a": 1.9, "b": 0.15, "N": 1e6,
+    "sigma_B": 45, "fatigue": tawami.fatigue_one_way, "a": 1.9, "b": 0.15, "N": 1e6, "S": 2, "S_f": 1.5,
 }
 BOX_DESIGN = {**FIRST_DESIGN, "section": tawami.hollow_rectangle, "size_names": ["w", "h", "w_in", "h_in"], "w": 5, "h": 2, "w_in": 3, "h_in": 1}
 T_DESIGN = {**FIRST_DESIGN, "section": tawami.t_shape, "size_names": ["w", "h", "t_f", "t_w"], "w": 6, "h": 2, "t_f": 0.8, "t_w": 0.8}
 
 
 @pytest.mark.parametrize("design, unknown_names, words", [  # 下のテストを、組み合わせの数だけくり返す
-    [FIRST_DESIGN, ["N"], ["両方に数字", "0.9976 [N]", "「求める」を付けて"]],              # 力とたわみの両方に、数字が入っている
-    [T_DESIGN, ["t_w"], ["縦の板の厚み", "より小さくなりません", "1 [N]"]],                 # どんなに薄くしても、力が 1 [N] まで下がらない
-    [FIRST_DESIGN, ["F", "w"], ["断面の幅", "S が 2.07、S_f が 0.799 にしかならず"]],       # 幅を変えても、安全率が変わらない
-    [T_DESIGN, ["F", "h"], ["断面の高さ", "まで変えても", "届きません"]],                   # どんなに薄くしても、目標に届かない
-    [BOX_DESIGN, ["delta", "w_in"], ["いつも目標以上", "「求める」を外して"]],              # どんな値でも、目標を満たす
+    [FIRST_DESIGN, ["N", "S", "S_f"], ["両方に数字", "0.9976 [N]", "「求める」を付けて"]],              # 力とたわみの両方に、数字が入っている
+    [T_DESIGN, ["t_w", "S", "S_f"], ["縦の板の厚み", "より小さくなりません", "1 [N]"]],                 # どんなに薄くしても、力が 1 [N] まで下がらない
+    [FIRST_DESIGN, ["F", "w", "S", "S_f"], ["断面の幅", "S が 2.07、S_f が 0.799 にしかならず"]],       # 幅を変えても、安全率が変わらない
+    [T_DESIGN, ["F", "h", "S", "S_f"], ["断面の高さ", "まで変えても", "届きません"]],                   # どんなに薄くしても、目標に届かない
+    # 安全率を、数字で決めたとき
+    [FIRST_DESIGN, ["F", "w", "S_f"], ["断面の幅", "安全率 S は 2.07 で、欄に入れた 2 になりません"]],
+    [FIRST_DESIGN, ["F", "N", "S_f"], ["繰り返し回数", "1万回 から 1億回", "欄に入れた 2 になりません"]],         # 回数を変えても、S は変わらない
+    [FIRST_DESIGN, ["F", "h", "l"], ["S が 2 のとき、S_f は 0.772", "「繰り返し回数」か"]],  # 回数が決まっていると、S と S_f の比は変わらない
+    [BOX_DESIGN, ["delta", "w_in", "S", "S_f"], ["いつも目標以上", "「求める」を外して"]],              # どんな値でも、目標を満たす
 ])
 def test_reasons_and_alternatives(design, unknown_names, words):
     """計算できない理由に、大事な言葉と数字が入っているか。代わりの組み合わせは、本当に計算できて、目標を満たすか"""
@@ -34,7 +38,7 @@ def test_reasons_and_alternatives(design, unknown_names, words):
     assert 1 <= len(alternatives) <= 3
     for removed_name, added_name, table in alternatives:
         assert removed_name in unknown_names and added_name not in unknown_names
-        if len(unknown_names) == 2:                         # 「求める」が2つのときは、安全率が、ちょうど目標になる値が求まる
+        if len(unknown_names) == 4:                         # 安全率のほかに2つ求めるときは、厳しい方の安全率が、ちょうど目標になる値が求まる
             assert table.loc["S", "値"] >= 1.999 and table.loc["S_f", "値"] >= 1.499
 
 

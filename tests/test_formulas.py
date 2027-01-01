@@ -78,9 +78,24 @@ def test_formula_text():
     """「記号の式 ＝ 数値を入れた式 ＝ 答え」の形になるか。計算できなかったときは、記号の式だけになるか"""
     table = calculate(tawami.rectangle, tawami.fixed_free, tawami.fatigue_two_way)
     variable_name, right_side = formulas.SECTION_FORMULAS[tawami.rectangle][0]
-    assert formulas.formula_text(variable_name, right_side, table) == r"$I = \dfrac{w h^3}{12} = \dfrac{5 \times 0.7^3}{12} = 0.1429$ [mm⁴]"
-    assert formulas.formula_text(variable_name, right_side, None) == r"$I = \dfrac{w h^3}{12}$"
-    assert formulas.formula_text("sigma_N", "<sigma_w>", table) == r"$\sigma_N = \sigma_w = 10.76$ [MPa]"    # 同じ数は、2回書かない
+    assert formulas.formula_text(variable_name, right_side, table, []) == r"$I = \dfrac{w h^3}{12} = \dfrac{5 \times 0.7^3}{12} = 0.1429$ [mm⁴]"
+    assert formulas.formula_text(variable_name, right_side, None, []) == r"$I = \dfrac{w h^3}{12}$"
+    assert formulas.formula_text("sigma_N", "<sigma_w>", table, []) == r"$\sigma_N = \sigma_w = 10.76$ [MPa]"    # 同じ数は、2回書かない
+    # 「求める」を付けた変数は、記号も数値も、青くなるか
+    assert formulas.formula_text("M", "<F> * <l>", table, ["F", "S"]) == r"$M = \textcolor{#1f5fa8}{F} l = \textcolor{#1f5fa8}{0.5844} \times 15 = 8.766$ [N·mm]"
+
+
+def test_explain_equations():
+    """式の数と、分からない値の数を、正しく数えているか（長方形の片持ち梁では、式は9本、途中の値は6個）"""
+    equation_names = ["I", "Z", "F", "M", "sigma", "S", "sigma_w", "sigma_N", "S_f"]
+    for unknown_names, ending in [
+        [["F", "S", "S_f"], "式と同じ数なので、答えが決まります。"],
+        [["F", "h", "S", "S_f"], "ちょうど目標にする」という条件も使っています。"],
+        [["F", "S"], "式と同じ数ではないので、答えが決まりません。"],
+    ]:
+        explanation = formulas.explain_equations(equation_names, unknown_names)
+        assert explanation.startswith("次の9本の式を") and f"「求める」を付けた{len(unknown_names)}個" in explanation and "途中の値の6個" in explanation
+        assert explanation.endswith(ending)
 
 
 def test_break_at_equals():

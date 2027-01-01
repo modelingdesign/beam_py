@@ -171,8 +171,6 @@ ENGLISH = {
     "梁を曲げようとする力の大きさ": "How strongly the force tries to bend the beam",
     "断面の上と下の端に働く力の強さ（M は 2、Z は 1 の値）": "Stress at the top and bottom of the section (M is from step 2, Z is from step 1)",
     "1 未満なら、1回で壊れる": "Below 1, it breaks under a single load",
-    "反対側にも力をかけるとき、N 回で壊れる応力": "Stress that breaks it in N cycles, with force in both directions",
-    "上の値を、選んだ力のかけ方に合わせて直したもの": "The value above, adjusted to the selected direction of the force",
     "1 未満なら、N 回までに壊れる": "Below 1, it breaks before N cycles",
     "○": "✓",                                                            # 目標を満たしている印
     "×": "✗",                                                            # 目標を満たしていない印
@@ -209,9 +207,12 @@ ENGLISH = {
     "「<1>」の数字が、<2>。けたを見直してください。": "The number in \"<1>\" is <2>. Check the number of digits.",
     "小さすぎます": "too small",
     "大きすぎます": "too large",
-    "「求める」が、1つも付いていません。知りたい値に付けてください。ふつうは「押す力」か「押した所のたわみ」に付けます（片方を決めると、もう片方が決まるため）。":
-        "\"Solve\" is not checked for any value. Check it for the value you want. Usually this is \"Force\" or \"Deflection at the load\" (one of them decides the other).",
-    "「求める」は、2つまでです。いま、<1>に付いています。どれかを外してください。": "You can check \"Solve\" for up to two values. Now it is checked for <1>. Uncheck one of them.",
+    "安全率に数字を入れたときは、その安全率になる寸法や回数を求めます。断面の高さや梁の長さなど、知りたい値に、あと<1>つ、「求める」を付けてください。":
+        "When you type a safety factor, the dimensions or cycles that give it are solved. Check \"Solve\" for <1> more value(s), such as the section height or the beam length.",
+    "「求める」は、安全率のほかに、2つまでです。いま、<1>に付いています。どれかを外してください。": "Besides the safety factors, you can check \"Solve\" for up to two values. Now it is checked for <1>. Uncheck one of them.",
+    "「求める」が多すぎます。いま、安全率のほかに、<1>に付いています。どれかを外してください。": "\"Solve\" is checked for too many values. Besides the safety factors, it is checked for <1>. Uncheck one of them.",
+    "「求める」が、安全率のほかに、1つも付いていません。知りたい値に付けてください。ふつうは「押す力」か「押した所のたわみ」に付けます（片方を決めると、もう片方が決まるため）。":
+        "\"Solve\" is not checked for any value other than the safety factors. Check it for the value you want. Usually this is \"Force\" or \"Deflection at the load\" (one of them decides the other).",
     "数字が大きすぎるか、小さすぎて、計算できません。けたを見直してください。": "The numbers are too large or too small to calculate. Check the number of digits.",
     "<1> <2> [mm] を、<3> <4> [mm] より小さくしてください。": "Make the <1> (<2> [mm]) smaller than the <3> (<4> [mm]).",
     "穴の幅": "hole width",
@@ -233,11 +234,15 @@ ENGLISH = {
     "「<1>」をどう変えても、ほかの欄の数字に合いません。": "No value of \"<1>\" fits the other numbers.",
     "<1>、安全率は、S が <2>、S_f が <3> で、いつも目標以上です。ちょうど目標になる値は無いので、「求める」を外して、好きな数字を入れてください。":
         "<1>, S is <2> and S_f is <3>, so the targets are always met. No value gives exactly the target, so uncheck \"Solve\" and enter any number you like.",
+    "<1>、安全率 <2> は <3> で、欄に入れた <4> になりません。": "<1>, the safety factor <2> is <3>, not the <4> you entered.",
+    "材料と繰り返し回数が決まっていると、S を決めれば、S_f も決まります。S が <1> のとき、S_f は <2> なので、欄に入れた <3> にはなりません。「繰り返し回数」か、どちらかの安全率に、「求める」を付けてください。":
+        "When the material and the number of cycles are fixed, S decides S_f. When S is <1>, S_f is <2>, not the <3> you entered. Check \"Solve\" for \"Number of cycles\" or for one of the safety factors.",
     "<1>、安全率は、S が <2>、S_f が <3> にしかならず、目標（S は <4> 以上、S_f は <5> 以上）に届きません。":
         "<1>, S is only <2> and S_f is only <3>. The targets (S: <4> or more, S_f: <5> or more) are not met.",
     "「<1>」が <2> くらいのときしか、ほかの欄の数字に合いません。そのとき": "\"<1>\" fits the other numbers only at about <2>. There",
     "「<1>」を <2> から <3> まで変えても": "Even if \"<1>\" is changed from <2> to <3>",
     "### こうすると、計算できます": "### Combinations that work",
+    "「求める」を1つ付け替えるだけでは、計算できません。安全率に「求める」を付けて、ほかの「求める」を減らしてみてください。": "Moving one \"Solve\" is not enough. Check \"Solve\" for the safety factors, and uncheck it for some of the other values.",
     "| 「求める」の付け替え | 答え |": "| Move \"Solve\" | Answer |",
     "| <1> → <2> | <3> |": "| <1> → <2> | <3> |",
 
@@ -247,20 +252,30 @@ ENGLISH = {
     "| 変える所 | 目標を満たす値 | そのときの<1> |": "| Change | To meet the targets | <1> at that value |",
     "| <1> | **<2> 以上** | <3> |": "| <1> | **<2> or more** | <3> |",
     "| <1> | **<2> 以下** | <3> |": "| <1> | **<2> or less** | <3> |",
-    r"たわみが決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{C E e \delta}{l^2}$ になります（$C$：支え方で決まる数、$e$：中立軸から遠い方の端までの距離）。":
-        r"When the deflection is fixed, steps 1 to 3 combine into the bending stress $\sigma = \dfrac{C E e \delta}{l^2}$ ($C$: a constant set by the supports, $e$: the distance from the neutral axis to the far edge).",
+    r"**まとめると**：たわみが決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{C E e \delta}{l^2}$ になります（$C$：支え方で決まる数、$e$：中立軸から遠い方の端までの距離）。":
+        r"**In short**: When the deflection is fixed, steps 1 to 3 combine into the bending stress $\sigma = \dfrac{C E e \delta}{l^2}$ ($C$: a constant set by the supports, $e$: the distance from the neutral axis to the far edge).",
     "長さの2乗で割るので、**長くする**のが、一番応力を下げやすい方法です。厚くすると、逆に応力が大きくなります。幅は、変えても応力はほとんど変わらず、力だけが変わります。":
         "Because the length is squared in the denominator, **making the beam longer** is the easiest way to lower the stress. Making it thicker raises the stress. Changing the width hardly changes the stress, only the force.",
-    r"力が決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{F l}{C Z}$ になります（$C$：支え方で決まる数）。":
-        r"When the force is fixed, steps 1 to 3 combine into the bending stress $\sigma = \dfrac{F l}{C Z}$ ($C$: a constant set by the supports).",
+    r"**まとめると**：力が決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{F l}{C Z}$ になります（$C$：支え方で決まる数）。":
+        r"**In short**: When the force is fixed, steps 1 to 3 combine into the bending stress $\sigma = \dfrac{F l}{C Z}$ ($C$: a constant set by the supports).",
     "断面係数 $Z$ は、厚くすると大きく増えるので、**厚くする**のが、一番応力を下げやすい方法です。短くしても、応力は下がります。":
         "The section modulus $Z$ grows quickly with thickness, so **making the beam thicker** is the easiest way to lower the stress. Making it shorter also lowers the stress.",
 
     "1つだけを変えても、目標は満たせません。2つ以上を変えるか、材料を替えてください。": "Changing only one value cannot meet the targets. Change two or more, or choose another material.",
 
-    # くわしく見る所の、ボタンと、見方（app.py）
-    "### くわしく見る（選ぶと、下に出ます）": "### Details (shown below)",
-    "なし": "None",
+    # 計算の式の、説明と、式の名前（formulas.py）
+    "次の<1>本の式を、全部同時に満たす値を求めています（連立方程式）。分からない値は、「求める」を付けた<2>個（青い記号の <3>）と、途中の値の<4>個（<5>）です。":
+        "The <1> equations below are solved together (simultaneous equations). The unknowns are the <2> values checked \"Solve\" (blue symbols: <3>) and <4> intermediate values (<5>).",
+    "<1>式と同じ数なので、答えが決まります。": "<1> There are as many unknowns as equations, so there is one answer.",
+    "<1>式より1個多いので、「2つの安全率のうち、厳しい方を、ちょうど目標にする」という条件も使っています。": "<1> There is one more unknown than equations, so one more condition is used: the stricter safety factor is set exactly to its target.",
+    "<1>式と同じ数ではないので、答えが決まりません。": "<1> The number of unknowns does not match the number of equations, so there is no answer.",
+    "S-N曲線の式": "S-N curve",
+    "修正グッドマンの式": "Modified Goodman equation",
+    "反対側にも力をかけるとき、N 回で壊れる応力（a、b は材料の欄の値）": "Stress that breaks it in N cycles when pushed both ways (a and b: see Material)",
+    "上の値を、選んだ力のかけ方に合わせて直した、N 回で壊れる応力": "The value above, adjusted for the way the force is applied",
+
+    # グラフを選ぶボタンと、見方（app.py）
+    "グラフ": "Graphs",
     "寸法を変えると": "Change a dimension",
     "くり返しに耐えるか": "Does it last?",
     "何回で壊れるか": "Cycles to failure",
@@ -271,7 +286,6 @@ ENGLISH = {
     "**橙の丸（この梁）が、薄い青の範囲の中**にあれば、決めた回数までくり返しても、壊れません。": "**If the orange dot (this beam) is inside the light blue area**, the beam lasts for the number of cycles you entered.",
     "青い線は、その回数で壊れる境目です。**橙の丸（この梁）が、青い線より下**にあれば、決めた回数までくり返しても、壊れません。": "The blue line is the breaking limit at each number of cycles. **If the orange dot (this beam) is below the blue line**, the beam lasts for the number of cycles you entered.",
     "梁のどこに、大きな力がかかるかを見ます。**橙の点の所が、一番強く曲げられる所**です。": "Shows where the beam is loaded most. **The orange dot is where it is bent most strongly.**",
-    "上の欄の数字から、安全率がどう計算されるかを、1 から 4 の順に並べたものです。": "Shows how the safety factors are calculated from the numbers above, in the order 1 to 4.",
     "「<1>」は、ほかの欄の数字に合わせて決まるので、変えられません。ほかの所を選んでください。": "\"<1>\" is decided by the other numbers, so it cannot be changed here. Choose another one.",
     "計算の途中の値も含めた、全部の値です。": "All the values, including the intermediate ones.",
     "変える所：": "Change:",
@@ -319,6 +333,7 @@ ENGLISH = {
 
     # いろいろな文の一部になる、短い形（長い文に先に合わないように、最後に置く）
     "<1> から <2>": "<1> to <2>",
+    "<1>、<2>": "<1>, <2>",
     "- <1>": "- <1>",
     "「<1>」": "\"<1>\"",
 }

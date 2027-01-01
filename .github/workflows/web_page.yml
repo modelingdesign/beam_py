@@ -36,7 +36,7 @@ jobs:
         # zensical は、解説を Web ページに直す道具。ziamath は、数式を絵に直すライブラリ。どちらも、確かめた版に決めておく
         run: |
           pip install -r requirements.txt marimo==0.26.1 uv playwright zensical==0.1.8 ziamath==0.13
-          playwright install --with-deps chromium
+          playwright install --with-deps chromium firefox
           sudo apt-get install -y zip unzip
 
       - name: テストをする
@@ -58,6 +58,18 @@ jobs:
           unzip -q web_page/pyodide/python_stdlib.zip -d standard_library
           (cd standard_library && zip -q -r ../python_stdlib.zip .)
           mv python_stdlib.zip web_page/pyodide/
+
+      - name: ライブラリの一覧を、小さくしたファイルに合わせて直す
+        # ブラウザは、届いたライブラリの指紋（中身から計算する長い番号）が、一覧（lockfile）に書いてあるものと違うと、受け取らない
+        # 1、2行目：plotly の、直す前の指紋（フォルダの名前になっている）と、小さくした後の指紋を調べる
+        # 3、4行目：フォルダの名前と、一覧を、新しい指紋に直す
+        # 5行目：もう1つの一覧（index）を消す。版が変わっても名前が同じなので、公開し直した直後に、ブラウザに残っている古いものが使われて、動かなくなるため
+        run: |
+          old_print=$(basename $(dirname web_page/packages/*/plotly-*.whl))
+          new_print=$(sha256sum web_page/packages/*/plotly-*.whl | cut -d " " -f 1)
+          mv web_page/packages/$old_print web_page/packages/$new_print
+          sed -i "s/$old_print/$new_print/g" web_page/lockfile/*.json
+          rm -r web_page/packages/index
 
       - name: 準備中の案内を入れて、検索で見つかりやすいように、ページの言語と説明を日本語に直す
         # sed は、ファイルの中の文字を置き換える命令（/<body/r ファイル：<body がある行の次に、ファイルの中身を入れる）

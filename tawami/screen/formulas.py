@@ -10,6 +10,7 @@ r"""操作画面に出す数式と、その説明
 """
 import tawami                                 # 断面、支え方、疲労の関数
 from tawami.variables import VARIABLE_INFO    # 変数の単位と意味
+from tawami.screen.advice import UNKNOWN_ORDER    # 「求める」を選べる変数
 
 # 2つの断面で、同じになる式：縦の板が、横のどこに付いていても、式は変わらない
 ONE_WALL_FORMULAS = [                          # T字形と逆L字形：平らな板の下に、縦の板が1枚
@@ -96,6 +97,12 @@ FATIGUE_FORMULAS = {
     ],
 }
 
+# 名前の付いている式：{求める変数: 式の名前}（ここに無い変数は、変数の意味を、式の見出しにする）
+FORMULA_NAMES = {
+    "sigma_w": "S-N曲線の式",
+    "sigma_N": "修正グッドマンの式",
+}
+
 # 求める変数の、やさしい説明（1 から 4 は、画面のまとまりの番号）
 EXPLANATIONS = {
     "h_w": "横の板の厚みを除いた高さ",
@@ -109,8 +116,8 @@ EXPLANATIONS = {
     "M": "梁を曲げようとする力の大きさ",
     "sigma": "断面の上と下の端に働く力の強さ（M は 2、Z は 1 の値）",
     "S": "1 未満なら、1回で壊れる",
-    "sigma_w": "反対側にも力をかけるとき、N 回で壊れる応力",
-    "sigma_N": "上の値を、選んだ力のかけ方に合わせて直したもの",
+    "sigma_w": "反対側にも力をかけるとき、N 回で壊れる応力（a、b は材料の欄の値）",
+    "sigma_N": "上の値を、選んだ力のかけ方に合わせて直した、N 回で壊れる応力",
     "S_f": "1 未満なら、N 回までに壊れる",
 }
 
@@ -135,9 +142,9 @@ SUPPORT_NOTES = {
 
 # 直し方の理由：1 から 3 の式をまとめた、曲げ応力の式（{求める変数: 説明}）
 REASONS = {
-    "F": r"""たわみが決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{C E e \delta}{l^2}$ になります（$C$：支え方で決まる数、$e$：中立軸から遠い方の端までの距離）。
+    "F": r"""**まとめると**：たわみが決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{C E e \delta}{l^2}$ になります（$C$：支え方で決まる数、$e$：中立軸から遠い方の端までの距離）。
         長さの2乗で割るので、**長くする**のが、一番応力を下げやすい方法です。厚くすると、逆に応力が大きくなります。幅は、変えても応力はほとんど変わらず、力だけが変わります。""",
-    "delta": r"""力が決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{F l}{C Z}$ になります（$C$：支え方で決まる数）。
+    "delta": r"""**まとめると**：力が決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{F l}{C Z}$ になります（$C$：支え方で決まる数）。
         断面係数 $Z$ は、厚くすると大きく増えるので、**厚くする**のが、一番応力を下げやすい方法です。短くしても、応力は下がります。""",
 }
 
@@ -159,19 +166,26 @@ def number_text(number):
     return f"{rounded_number:.10g}"
 
 
-def formula_text(variable_name, right_side, table):
-    """数式を「記号の式 ＝ 数値を入れた式 ＝ 答え」の形にして返す（計算できなかったときは、table に None を渡すと、記号の式だけになる）"""
+def paint_unknown(text, variable_name, unknown_names):
+    """「求める」を付けた変数なら、数式の中の記号や数値を、青くする（画面の答えの欄と同じ青。\textcolor：文字の色を変える、TeX の命令）"""
+    if variable_name in unknown_names:
+        return rf"\textcolor{{#1f5fa8}}{{{text}}}"                                     # f 文字列の中の {{ と }} は、ふつうの { と } になる
+    return text
+
+
+def formula_text(variable_name, right_side, table, unknown_names):
+    """数式を「記号の式 ＝ 数値を入れた式 ＝ 答え」の形にして返す（計算できなかったときは、table に None を渡すと、記号の式だけになる。unknown_names：「求める」を付けた変数名のリスト）"""
     with_symbols = right_side.replace(" * ", " ")                                      # 記号の式：掛け算の印を省く
     for other_name in VARIABLE_INFO:
-        with_symbols = with_symbols.replace(f"<{other_name}>", symbol_text(other_name))
-    formula = f"{symbol_text(variable_name)} = {with_symbols}"
+        with_symbols = with_symbols.replace(f"<{other_name}>", paint_unknown(symbol_text(other_name), other_name, unknown_names))
+    formula = f"{paint_unknown(symbol_text(variable_name), variable_name, unknown_names)} = {with_symbols}"
     if table is None:
         return f"${formula}$"                                                          # $ で囲んだ所が、数式として表示される
 
     with_numbers = right_side.replace("*", r"\times")                                  # 数値の式：計算した表の値を入れる
     for other_name in table.index:
-        with_numbers = with_numbers.replace(f"<{other_name}>", number_text(table.loc[other_name, "値"]))
-    answer = number_text(table.loc[variable_name, "値"])
+        with_numbers = with_numbers.replace(f"<{other_name}>", paint_unknown(number_text(table.loc[other_name, "値"]), other_name, unknown_names))
+    answer = paint_unknown(number_text(table.loc[variable_name, "値"]), variable_name, unknown_names)
     if with_numbers != answer:                                                         # 「= 10.76 = 10.76」のように、同じ数が並ぶときは省く
         formula = f"{formula} = {with_numbers}"
     return f"${formula} = {answer}$ {unit_text(variable_name)}"
@@ -191,3 +205,17 @@ def target_text(variable_name, table, target):
     if table.loc[variable_name, "値"] >= target:
         return rf"$\geqq {target:g}$ ○"
     return rf"$\lt {target:g}$ ×"
+
+
+def explain_equations(equation_names, unknown_names):
+    """式が何本で、分からない値が何個かを、文にして返す（equation_names：画面に出す数式の、求める変数のリスト）"""
+    middle_names = [variable_name for variable_name in equation_names if variable_name not in UNKNOWN_ORDER]    # 計算の途中で出てくる値（例：I、Z、M）
+    unknown_symbols = "、".join(f"${paint_unknown(symbol_text(variable_name), variable_name, unknown_names)}$" for variable_name in unknown_names)
+    middle_symbols = "、".join(f"${symbol_text(variable_name)}$" for variable_name in middle_names)
+    equation_count, unknown_count = len(equation_names), len(unknown_names) + len(middle_names)
+    explanation = f"次の{equation_count}本の式を、全部同時に満たす値を求めています（連立方程式）。分からない値は、「求める」を付けた{len(unknown_names)}個（青い記号の {unknown_symbols}）と、途中の値の{len(middle_names)}個（{middle_symbols}）です。"
+    if unknown_count == equation_count:
+        return f"{explanation}式と同じ数なので、答えが決まります。"
+    if unknown_count == equation_count + 1:
+        return f"{explanation}式より1個多いので、「2つの安全率のうち、厳しい方を、ちょうど目標にする」という条件も使っています。"
+    return f"{explanation}式と同じ数ではないので、答えが決まりません。"

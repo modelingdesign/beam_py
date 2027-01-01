@@ -55,35 +55,48 @@ def test_limits_of_example():
 
 def test_one_unknown():
     """知りたい値が1つのとき：その値と、2つの安全率が求まるか"""
-    design, table = advice.solve_design(EXAMPLE, ["F"], target_S=2, target_S_f=1.5)
+    design, table = advice.solve_design(EXAMPLE, ["F", "S", "S_f"], target_S=2, target_S_f=1.5)
     assert is_close(table.loc["F", "値"], 0.5844) and is_close(table.loc["S", "値"], 2.096)         # 解説の1.4節の、1つ目の例
     # ボタンの設計例の2節：高さを 1.0 [mm] に決めてから、力が 1 [N] になる幅を求める
     button = {**EXAMPLE, "l": 15, "delta": 0.7, "F": 1, "h": 1.0}
-    design, table = advice.solve_design(button, ["w"], target_S=2, target_S_f=1.5)
+    design, table = advice.solve_design(button, ["w", "S", "S_f"], target_S=2, target_S_f=1.5)
     assert is_close(table.loc["w", "値"], 8.385)
 
 
 def test_two_unknowns():
     """知りたい値が2つのとき：厳しい方の安全率が、ちょうど目標になる値が求まるか"""
-    design, table = advice.solve_design(EXAMPLE, ["F", "h"], target_S=2, target_S_f=1.5)
+    design, table = advice.solve_design(EXAMPLE, ["F", "h", "S", "S_f"], target_S=2, target_S_f=1.5)
     assert is_close(table.loc["h", "値"], 0.3777) and is_close(table.loc["F", "値"], 0.09177)       # 解説の1.4節の、2つ目の例
     assert design["h"] == table.loc["h", "値"] and design["F"] == unknown1                          # 求めた高さが、数値で書き込まれている
-    design, table = advice.solve_design(EXAMPLE, ["F", "h"], target_S=6, target_S_f=1.5)            # S の目標を大きくすると、S の方が厳しくなる
+    design, table = advice.solve_design(EXAMPLE, ["F", "h", "S", "S_f"], target_S=6, target_S_f=1.5)            # S の目標を大きくすると、S の方が厳しくなる
     assert table.loc["S", "値"] == 6 and table.loc["S_f", "値"] > 1.5
-    design, table = advice.solve_design(EXAMPLE, ["F", "N"], target_S=6, target_S_f=1)              # 回数を求めるときは、いつも S_f の目標に合わせる
+    design, table = advice.solve_design(EXAMPLE, ["F", "N", "S", "S_f"], target_S=6, target_S_f=1)              # 回数を求めるときは、いつも S_f の目標に合わせる
     assert is_close(table.loc["N", "値"], 1.657e5)                                                  # example.py の使い方2と同じ、壊れるまでの回数
     button = {**EXAMPLE, "l": 15, "delta": 0.7, "F": 1}
-    design, table = advice.solve_design(button, ["w", "h"], target_S=2, target_S_f=1.5)             # 幅と高さを、同時に求める
+    design, table = advice.solve_design(button, ["w", "h", "S", "S_f"], target_S=2, target_S_f=1.5)             # 幅と高さを、同時に求める
     assert is_close(table.loc["h", "値"], 1.079) and is_close(table.loc["w", "値"], 6.674)
+
+
+def test_typed_factors():
+    """安全率を数字で決めると、ちょうどその安全率になる値が求まるか。決めなかった方の安全率は、計算されるか"""
+    for S in [1.5, 3]:
+        height = 2*(45/S)*15**2/(3*2300*2)                                                          # 片持ち梁の応力の式を、高さ h について解いたもの（ボタンの設計例の4節）
+        design, table = advice.solve_design({**EXAMPLE, "S": S}, ["F", "h", "S_f"], target_S=2, target_S_f=1.5)
+        assert table.loc["S", "値"] == S and is_close(table.loc["h", "値"], height)
+        assert design["h"] == table.loc["h", "値"] and design["F"] == unknown1                      # 求めた高さが、数値で書き込まれている
+    design, table = advice.solve_design({**EXAMPLE, "S_f": 1.5}, ["F", "h", "S"], target_S=2, target_S_f=1.5)
+    assert is_close(table.loc["h", "値"], 0.3777) and is_close(table.loc["S", "値"], 3.886)         # 解説の1.4節の、2つ目の例
+    design, table = advice.solve_design({**EXAMPLE, "S": 3, "S_f": 1}, ["F", "h", "N"], target_S=2, target_S_f=1.5)    # 2つとも決めて、回数も求める
+    assert is_close(table.loc["N", "値"]**0.15, 1.9*(2*3 - 1))                                      # 解説の5.7節の、片振りの式（N^b = a(2S - 1)）
 
 
 def test_impossible_unknowns():
     """決められない組み合わせは、間違った答えを出さずに、止まるか"""
-    for unknown_names in [["N"], ["sigma_B"], ["F", "w"]]:                                          # 例：たわみが決まっていると、幅と力は、1組に決まらない
+    for unknown_names in [["N", "S", "S_f"], ["sigma_B", "S", "S_f"], ["F", "w", "S", "S_f"]]:      # 例：たわみが決まっていると、幅と力は、1組に決まらない
         with pytest.raises(ValueError):
             advice.solve_design({**EXAMPLE, "F": 1}, unknown_names, target_S=2, target_S_f=1.5)
     with pytest.raises(ValueError, match="けた"):                                                   # けたの多すぎる数字でも、画面に出せる文で止まる
-        advice.solve_design({**EXAMPLE, "h": 1e300}, ["F"], target_S=2, target_S_f=1.5)
+        advice.solve_design({**EXAMPLE, "h": 1e300}, ["F", "S", "S_f"], target_S=2, target_S_f=1.5)
 
 
 def test_cautions():
@@ -133,7 +146,7 @@ def test_limits_of_solved_design():
     """高さを求めた後は、欄に入れた値が、ちょうど限界になる。その値が、計算の端数のせいで、1つ隣の数字にならないか"""
     for section, sizes in [[tawami.rectangle, {"w": 3.4, "h": 0.9}], [tawami.t_shape, {"w": 6, "h": 2, "t_f": 0.8, "t_w": 0.8}]]:
         design = {**EXAMPLE, "section": section, "size_names": list(sizes), **sizes, "delta": 0.7}
-        solved_design, table = advice.solve_design(design, ["F", "h"], target_S=2, target_S_f=1.5)
+        solved_design, table = advice.solve_design(design, ["F", "h", "S", "S_f"], target_S=2, target_S_f=1.5)
         limits = {variable_name: limit for variable_name, limit, direction, limit_table in advice.find_limits(solved_design, table, target_S=2, target_S_f=1.5)}
         assert limits["l"] == 15 and limits["delta"] == 0.7
         assert 0.99*table.loc["h", "値"] < limits["h"] < table.loc["h", "値"]                       # 求めた高さは、目標を下回らないように、小さい方に丸める
