@@ -5,7 +5,7 @@ PyPI（パイピーアイ）は、Python のライブラリの配布所です。
 ## 1. 新しい版を公開する
 
 1. [`pyproject.toml`](https://github.com/modelingdesign/tawami/blob/main/pyproject.toml) の `version` の番号を、下の表のとおりに増やして、`main` に取り込みます。
-2. GitHub の[新しい版を作る画面](https://github.com/modelingdesign/tawami/releases/new)を開き、タグ（版に付ける名前）を選ぶ欄に、`v0.1.1` のように、`v` と番号を続けて書いて、「Create new tag」を選びます。
+2. GitHub の[新しい版を作る画面](https://github.com/modelingdesign/tawami/releases/new)を開き、タグ（版に付ける名前）を選ぶ欄に、`v0.2.0` のように、`v` と番号を続けて書いて、「Create new tag」を選びます。
 3. 題名に番号を、説明に変わった所を書いて、「Publish release」を押します。
 4. GitHub の[「Actions」の画面](https://github.com/modelingdesign/tawami/actions)で、「PyPI への公開」が動き始めます。数分で、緑の印になれば成功です。
 5. [PyPI の tawami のページ](https://pypi.org/project/tawami/)を開いて、新しい番号が出ていることを確かめます。

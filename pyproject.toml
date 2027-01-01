@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tawami"
-version = "0.1.1"                        # 版の番号。公開するたびに増やす（同じ番号では、2回公開できない）
+version = "0.2.0"                        # 版の番号。公開するたびに増やす（同じ番号では、2回公開できない）
 description = "Beam strength calculator: bending stress, deflection, safety factors, and fatigue（梁の曲げ応力、たわみ、安全率、疲労の計算）"
 readme = "README.md"                     # PyPI のページに出す説明
 license = "MIT"
