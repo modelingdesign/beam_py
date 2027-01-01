@@ -35,8 +35,9 @@ jobs:
 
       - name: 必要なライブラリと、確かめるためのブラウザを入れる
         # marimo は、版が変わると画面の見た目が崩れることがあるので、確かめた版に決めておく
+        # uv は、marimo が tawami をページに入れるときに使う道具。playwright は、ブラウザを自動で操作する道具
         run: |
-          pip install -r requirements.txt marimo==0.26.1 playwright
+          pip install -r requirements.txt marimo==0.26.1 uv playwright
           playwright install --with-deps chromium
 
       - name: テストをする
