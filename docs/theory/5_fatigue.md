@@ -18,7 +18,7 @@ $$
 
 応力振幅 $\sigma_a$ は応力が揺れる幅の半分、平均応力 $\sigma_m$ は揺れの中心を表す。引張りと圧縮を同じ大きさで繰り返す場合（ $\sigma_{min} = -\sigma_{max}$ ）を両振り、応力が0と最大応力の間を往復する場合（ $\sigma_{min} = 0$ ）を片振りという（下の図）。両振りでは平均応力が0になる。
 
-<img src="figures/stress_wave.png" width="640" alt="両振りと片振り">
+<img src="../figures/stress_wave.png" width="640" alt="両振りと片振り">
 
 図：両振りと片振り。応力振幅 $\sigma_a$ が同じでも、片振りは平均応力 $\sigma_m$ が引張り側にずれている。
 
@@ -26,7 +26,7 @@ $$
 
 鉄鋼では、ある応力以下なら何回繰り返しても壊れない「疲労限度」が現れるが、樹脂でははっきりした疲労限度が現れないことが多い（[6章の参考資料](6_materials.md#参考資料)1）。そこで、必要な繰り返し回数 $N$ を先に決めて、その回数に対する疲労強度 $\sigma_w$ を使って設計する。
 
-<img src="figures/sn_general.png" width="540" alt="S-N曲線">
+<img src="../figures/sn_general.png" width="540" alt="S-N曲線">
 
 図：S-N曲線。両軸を対数目盛にすると、直線に近い形になる。 $a\sigma_B$ は $N = 1$ まで延ばしたときの値、 $b$ は直線の傾きの大きさを表す。
 
@@ -73,7 +73,7 @@ $$
 \frac{\sigma_a}{\sigma_w} + \frac{\sigma_m}{\sigma_B} \lt 1
 $$
 
-<img src="figures/goodman_general.png" width="540" alt="修正グッドマン線図">
+<img src="../figures/goodman_general.png" width="540" alt="修正グッドマン線図">
 
 図：修正グッドマン線図。点Pは部品に働いている応力、点Qは最大応力と最小応力を同じ割合で大きくして、ちょうど $N$ 回で壊れるようになったときの応力を表す。
 

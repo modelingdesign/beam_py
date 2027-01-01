@@ -57,7 +57,7 @@ def test_one_unknown():
     """知りたい値が1つのとき：その値と、2つの安全率が求まるか"""
     design, table = advice.solve_design(EXAMPLE, ["F"], target_S=2, target_S_f=1.5)
     assert is_close(table.loc["F", "値"], 0.5844) and is_close(table.loc["S", "値"], 2.096)         # 解説の1.4節の、1つ目の例
-    # 解説の8.4節：高さを 1.0 [mm] に決めてから、力が 1 [N] になる幅を求める
+    # ボタンの設計例の4節：高さを 1.0 [mm] に決めてから、力が 1 [N] になる幅を求める
     button = {**EXAMPLE, "l": 15, "delta": 0.7, "F": 1, "h": 1.0}
     design, table = advice.solve_design(button, ["w"], target_S=2, target_S_f=1.5)
     assert is_close(table.loc["w", "値"], 8.385)

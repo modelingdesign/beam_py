@@ -1,0 +1,13 @@
+/* 解説の Web ページの、見た目の細かい指定（.arithmatex は、数式に付いている名前） */
+.md-typeset div.arithmatex {
+  overflow-x: auto;       /* 狭い画面に入りきらない式は、横に動かして見る */
+  text-align: center;
+  margin: 1em 0;          /* 式が続くときに、上下の式がくっつかないようにする */
+}
+.md-typeset .arithmatex img {
+  max-width: none;        /* 狭い画面でも、数式を縮めない（読めなくなるため） */
+}
+/* ブラウザの翻訳を使っているとき（ブラウザが、ページに translated-ltr という名前を付ける）：数式と言葉がくっつかないように、すき間を空ける */
+.translated-ltr .md-typeset span.arithmatex img {
+  margin: 0 0.25em;
+}

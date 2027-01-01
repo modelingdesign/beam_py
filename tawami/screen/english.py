@@ -25,7 +25,8 @@ ENGLISH = {
     # 計算に入っていないこと（app.py）
     "**「壊れません」と出ても、次のことは計算に入っていないので、別に確かめてください。**":
         "**Even if the result says \"Will not break\", check the following separately. They are not included in the calculation.**",
-    "- **たわみの大きさ**：たわみが大きすぎて、使いにくくないか。": "- **Deflection**: is it small enough for the part to be easy to use?",
+    "- **大きなたわみ**：たわみが長さの1/10（両端固定梁では、断面の高さの半分）より大きいと、計算と実物の差が大きくなります。":
+        "- **Large deflection**: if the deflection is more than 1/10 of the length (or half the section height for a fixed-fixed beam), the results differ more from reality.",
     "- **短い梁**：長さが断面の高さの10倍より短いと、計算と実物の差が大きくなります。":
         "- **Short beams**: if the length is less than 10 times the section height, the results differ more from reality.",
     "- **弱くなる原因**：角や傷、寸法のばらつき、温度、薬品、力をかけたままにすること。どれも、計算より早く壊れる原因になります。":
@@ -282,10 +283,10 @@ ENGLISH = {
     "1千": "10³", "1万": "10⁴", "10万": "10⁵", "100万": "10⁶", "1千万": "10⁷", "1億": "10⁸", "10億": "10⁹", "100億": "10¹⁰", "1千億": "10¹¹", "1兆": "10¹²",
 
     # 一番下のリンク（app.py）
-    "- 計算の考え方と、材料の値の出典：[解説](https://github.com/modelingdesign/tawami/blob/main/docs/1_overview.md)":
-        "- Theory, and sources of the material values: [guide (in Japanese)](https://github.com/modelingdesign/tawami/blob/main/docs/1_overview.md)",
-    "- 使用例：[ボタンの板バネ](https://github.com/modelingdesign/tawami/blob/main/docs/8_button_example.md)、[棚板](https://github.com/modelingdesign/tawami/blob/main/docs/9_shelf_example.md)":
-        "- Examples: [button spring (in Japanese)](https://github.com/modelingdesign/tawami/blob/main/docs/8_button_example.md), [shelf board (in Japanese)](https://github.com/modelingdesign/tawami/blob/main/docs/9_shelf_example.md)",
+    "- 計算の考え方と、材料の値の出典：[解説](https://modelingdesign.github.io/tawami/docs/)":
+        "- Theory, and sources of the material values: [guide](https://modelingdesign.github.io/tawami/docs/) (in Japanese. Your browser can translate it)",
+    "- 設計例：[板バネ式ボタン](https://modelingdesign.github.io/tawami/docs/examples/button.html)、[棚板](https://modelingdesign.github.io/tawami/docs/examples/shelf.html)":
+        "- Examples: [button spring](https://modelingdesign.github.io/tawami/docs/examples/button.html), [shelf board](https://modelingdesign.github.io/tawami/docs/examples/shelf.html) (in Japanese)",
 }
 
 # <1> などの入った文を、「<1> の所には、どんな文字が入ってもよい」という形（正規表現）に直しておく：[[文の形, 英語の文], …]
