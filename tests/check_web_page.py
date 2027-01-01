@@ -22,7 +22,7 @@ with playwright.sync_api.sync_playwright() as browser_tools:
     page.get_by_text("準備中です").wait_for()                                     # 準備中の案内が出るまで待つ
     page.get_by_text("準備中です").wait_for(state="hidden", timeout=180000)       # Python の準備ができて、案内が消えるまで待つ（長くて180秒）
     height_input = page.locator(".inputs input").nth(1)                           # 2つ目の欄（断面の高さ）
-    height_input.fill("0.47")                                                     # 最初の値の 0.9 より薄くすると、壊れなくなる（ボタンの設計例の4節）
+    height_input.fill("0.47")                                                     # 最初の値の 0.9 より薄くすると、壊れなくなる（ボタンの設計例の2節）
     height_input.press("Enter")
     page.get_by_text("○ 壊れません").wait_for()
     page.goto("http://localhost:8765/?lang=en")                                   # 英語の画面

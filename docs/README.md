@@ -1,6 +1,6 @@
 # tawami の解説
 
-梁（はり）の曲げ応力、たわみ、安全率、疲労を計算する道具、tawami の解説である。計算の考え方、部品への当てはめ方、プログラムの中身を説明する。
+梁（はり）の曲げ応力、たわみ、安全率、疲労を計算する道具、tawami の解説です。計算の考え方、部品への当てはめ方、プログラムの中身を説明します。
 
 **English**: This guide is written in Japanese, but your browser can translate it. Open the [web version of this guide](https://modelingdesign.github.io/tawami/docs/), right-click the page, and choose "Translate to English" in Chrome or Edge. The [calculator](https://modelingdesign.github.io/tawami/?lang=en) has an English screen.
 
@@ -18,7 +18,7 @@
 
 ### 計算の考え方
 
-式の意味と導き方を、計算する順番に説明する。前の章で求めた値を、次の章で使う。
+式の意味と導き方を、計算する順番に説明します。前の章で求めた値を、次の章で使います。
 
 | 章 | 書いてあること |
 | :-- | :-- |
@@ -32,7 +32,7 @@
 
 ### 設計例
 
-計算の考え方を、具体的な部品に当てはめる。どちらから読んでもよい。
+計算の考え方を、具体的な部品に当てはめます。どちらから読んでも大丈夫です。
 
 | 例 | 特徴 |
 | :-- | :-- |
@@ -41,7 +41,7 @@
 
 ### プログラムの解説
 
-プログラムの中身と、直し方を説明する。
+プログラムの中身と、直し方を説明します。
 
 | 解説 | 書いてあること |
 | :-- | :-- |
@@ -50,17 +50,23 @@
 | [操作画面の仕組み](program/screen.md) | 数字を変えてから、判定と直し方が出るまで |
 | [材料、断面、文章の足し方](program/customize.md) | 自分でプログラムを直すときの手順 |
 | [Web ページの仕組み](program/web_page.md) | 操作画面と、この解説を公開する方法 |
+| [PyPI への公開](program/release.md) | 新しい版を、だれでも `pip install` で入れられるようにする手順（作者向け） |
 
 ## 使い方
 
-使い方は3つある。どれも、同じ計算をする。
+使い方は3つあります。どれも、同じ計算をします。
 
-- **Web ページで使う**：<https://modelingdesign.github.io/tawami/> を開く。何も入れずに、PC でもスマートフォンでも使える。
-- **同じ画面を、自分の PC で開く**：下の準備をしてから、`python -m marimo run tawami/screen/app.py` と打つ。終わるときは、打った所で Ctrl + C を押す。
-- **プログラムを書いて使う**：下の準備をしてから、`python example.py` と打つと、使用例の計算結果とグラフが出る。`example.py` をまねて、自分の値で計算する。
+- **Web ページで使う**：<https://modelingdesign.github.io/tawami/> を開いてください。何も入れずに、PC でもスマートフォンでも使えます。
+- **同じ画面を、自分の PC で開く**：下の準備をしてから、`tawami` と打ちます。終わるときは、打った所で Ctrl + C を押します。
+- **プログラムを書いて使う**：下の準備をしてから、`from tawami import *` で始まるプログラムを書きます。書き方は、[1.4節](theory/1_overview.md#14-プログラムで計算してみる)と、[使用例](https://github.com/modelingdesign/tawami/blob/main/example.py)を見てください。
 
-自分の PC で使うときは、次の準備をする。
+自分の PC で使うときは、次の準備をします。
 
-1. [Python](https://www.python.org/)（3.11以上）を入れる。
-2. [GitHub のページ](https://github.com/modelingdesign/tawami)の「Code」を押し、「Download ZIP」を選んで、プログラムを取り出す。
-3. 取り出したフォルダ（`example.py` のある所）で `pip install -r requirements.txt` と打ち、必要なライブラリを入れる。
+1. [Python](https://www.python.org/)（3.11以上）を入れます。Windows では、入れるときの最初の画面で、「Add python.exe to PATH」にチェックを付けてください。
+2. Windows なら「コマンド プロンプト」、Mac なら「ターミナル」を開いて、次のように打ちます（Mac では、`pip` の代わりに `pip3` と打ちます）。必要なライブラリも、一緒に入ります。
+
+    ```
+    pip install https://github.com/modelingdesign/tawami/archive/refs/heads/main.zip
+    ```
+
+`tawami` と打っても見つからないと表示されるときは、代わりに `python -m tawami`（Mac では `python3 -m tawami`）と打ってください。

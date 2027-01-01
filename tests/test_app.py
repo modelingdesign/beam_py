@@ -10,7 +10,7 @@ from tawami.screen import advice, app                       # 答えの求め方
 
 
 def test_first_screen():
-    """開いたときの値（ボタンの設計例の3節）で、画面の全部のセルが動き、「壊れます」の判定になるか"""
+    """開いたときの値（ボタンの設計例の2節）で、画面の全部のセルが動き、「壊れます」の判定になるか"""
     outputs, variables = app.app.run()                      # 画面に出すものと、セルで作った変数が返る
     assert variables["color"] == "danger"
     assert variables["unknown_names"] == ["F"]              # 最初は、押す力だけに「求める」のチェックが付いている
