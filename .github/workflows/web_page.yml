@@ -1,0 +1,69 @@
+# 操作画面を、Web ページ（https://modelingdesign.github.io/tawami/）として公開する手順
+#
+# main に取り込むたびに、GitHub が用意したコンピューターが、下の steps を上から順に実行する。
+# どれかが失敗すると、そこで止まり、公開中のページは前のまま残る。結果は、リポジトリの Actions の画面で見られる。
+# 前もって、リポジトリの Settings → Pages の Source を「GitHub Actions」にしておく必要がある（1回だけ）。
+name: Web ページの公開
+
+on:
+  push:
+    branches: [main]         # main が変わったときに動く
+  workflow_dispatch:         # Actions の画面の「Run workflow」を押したときにも動く
+
+permissions:                 # この手順に許すこと
+  contents: read             # リポジトリの中身を読む
+  pages: write               # Web ページを載せる
+  id-token: write            # このリポジトリからの公開だと、証明する
+
+concurrency:                 # 続けて取り込んだときに、公開が重ならないように、順番に動かす
+  group: web_page
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: リポジトリの中身を取り出す
+        uses: actions/checkout@v6
+
+      - name: Python を用意する
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: 必要なライブラリと、確かめるためのブラウザを入れる
+        # marimo は、版が変わると画面の見た目が崩れることがあるので、確かめた版に決めておく
+        run: |
+          pip install -r requirements.txt marimo==0.26.1 playwright
+          playwright install --with-deps chromium
+
+      - name: テストをする
+        run: python -m pytest
+
+      - name: 操作画面を、ブラウザだけで動くページに書き出す
+        # app.py を tawami フォルダの外に写すのは、中に置いたままだと import tawami が動かない形になるため
+        # --offline：Python とライブラリもページに入れて、ほかのサイトに頼らずに動くようにする
+        run: |
+          cp tawami/screen/app.py tawami/screen/app.css .
+          marimo export html-wasm app.py --output web_page --mode run --no-show-code --offline
+
+      - name: 準備中の案内を入れて、検索で見つかりやすいように、ページの言語と説明を日本語に直す
+        # sed は、ファイルの中の文字を置き換える命令（/<body/r ファイル：<body がある行の次に、ファイルの中身を入れる）
+        run: |
+          sed -i '/<body/r tawami/screen/web_preparing.html' web_page/index.html
+          sed -i 's|<html lang="en">|<html lang="ja">|' web_page/index.html
+          sed -i 's|content="a marimo app"|content="梁（はり）の曲げ応力、たわみ、安全率、疲労を、ブラウザだけで計算できます。断面の高さや梁の長さも逆算できます。1DCAE の道具 tawami（たわみ）。"|' web_page/index.html
+
+      - name: 書き出したページを開いて、本当に動くかを確かめる
+        run: python tests/check_web_page.py web_page
+
+      - name: ページを渡す
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: web_page
+
+      - name: 公開する
+        id: publish
+        uses: actions/deploy-pages@v4
