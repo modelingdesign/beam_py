@@ -2,6 +2,7 @@
 
 断面、梁、応力、疲労の関数を1つずつ選んで並べ、分かっている値には数値を、知りたい値には unknown1、unknown2、unknown3 を書く。
 unknown は、1つの関数に1つまで。全部の数は、関数の数より1つ少なくする（断面と梁だけなら1つ、応力も書くなら2つ、疲労も書くなら3つ）。
+1つ多く書くと、2つの安全率が、どちらも目標以上になる値を求める（使い方6）。
 変数は省略せずに全部書く。要らない関数は、その行を書かない（疲労を書くときは、応力も書く）。
 
 断面：rectangle（長方形）、hollow_rectangle（中空長方形）、circle（円形）、hollow_circle（中空円形）、
@@ -17,6 +18,7 @@ unknown は、1つの関数に1つまで。全部の数は、関数の数より1
 from tawami import *    # tawami フォルダの関数と変数を、まとめて読み込む（* は「全部」。tawami.rectangle ではなく、rectangle と書ける）
 
 # 使い方1：長方形断面の片持ち梁で、押す力 F と、一発破壊と疲労破壊（片振り）に対する安全率 S と S_f を求める（材料はABS樹脂）
+# 答えの下に、壊れるかどうかの判定と、直し方（どこを、どちらへ、いくつまで変えればよいか）も表示される
 result = solve_beam(
     rectangle(w=5, h=0.7),
     fixed_free(E=2300, l=15, delta=2, F=unknown1),
@@ -66,3 +68,14 @@ result = solve_beam(
     show_figure=False,
 )
 plot_sn_curve(result).show()     # 両振りのS-N曲線を、ブラウザで開く
+
+# 使い方6：2つの安全率が、どちらも目標以上になる、断面の高さ h を求める（厳しい方の安全率が、ちょうど目標になる）
+# 知りたい値は、高さ h、押す力 F、2つの安全率の4つ。関数の数と同じだけ unknown を書くと、安全率の目標を使って解く
+solve_beam(
+    rectangle(w=5, h=unknown1),
+    fixed_free(E=2300, l=15, delta=2, F=unknown2),
+    bending_stress(sigma_B=45, S=unknown3),
+    fatigue_one_way(a=1.9, b=0.15, N=1e6, S_f=unknown4),
+    target_S=2, target_S_f=1.5,  # 安全率の目標（書かなければ、この値になる）
+    show_figure=False,
+)

@@ -3,7 +3,7 @@ import sympy                       # 数式を扱うライブラリ。使うと�
 from tawami.variables import I, M  # 断面二次モーメントと、曲げモーメントの最大値
 
 
-# 関数の引数と、返す3つの値（模式図、式、変数）の説明は、sections.py の最初に書いてある
+# 関数の引数と、返す4つの値（模式図、式、変数、関数自身）の説明は、sections.py の最初に書いてある
 # 名前は、左端と右端の支え方を並べたもの（fixed：固定、free：自由、supported：単純支持）
 # 後ろに distributed と付くものは、梁の全体に、同じ強さで力をかける場合（等分布荷重）。F には、全体の合計の力を書く
 
@@ -22,7 +22,7 @@ def fixed_free(E, l, delta, F):
     equations = [sympy.Eq(F, 3*E*I*delta/l**3),                # 押す力とたわみの関係
                  sympy.Eq(M, F*l)]                             # 曲げモーメント（根元で最大）
     variables = {"E": E, "l": l, "delta": delta, "F": F, "M": M}
-    return figure, equations, variables
+    return figure, equations, variables, fixed_free
 
 
 def fixed_fixed(E, l, delta, F):
@@ -41,7 +41,7 @@ def fixed_fixed(E, l, delta, F):
     equations = [sympy.Eq(F, 192*E*I*delta/l**3),              # 押す力とたわみの関係
                  sympy.Eq(M, F*l/8)]                           # 曲げモーメント（両端と中央で最大）
     variables = {"E": E, "l": l, "delta": delta, "F": F, "M": M}
-    return figure, equations, variables
+    return figure, equations, variables, fixed_fixed
 
 
 def supported_supported(E, l, delta, F):
@@ -59,7 +59,7 @@ def supported_supported(E, l, delta, F):
     equations = [sympy.Eq(F, 48*E*I*delta/l**3),               # 押す力とたわみの関係
                  sympy.Eq(M, F*l/4)]                           # 曲げモーメント（中央で最大）
     variables = {"E": E, "l": l, "delta": delta, "F": F, "M": M}
-    return figure, equations, variables
+    return figure, equations, variables, supported_supported
 
 
 def fixed_free_distributed(E, l, delta, F):
@@ -77,7 +77,7 @@ def fixed_free_distributed(E, l, delta, F):
     equations = [sympy.Eq(F, 8*E*I*delta/l**3),                # 力の合計とたわみの関係
                  sympy.Eq(M, F*l/2)]                           # 曲げモーメント（根元で最大）
     variables = {"E": E, "l": l, "delta": delta, "F": F, "M": M}
-    return figure, equations, variables
+    return figure, equations, variables, fixed_free_distributed
 
 
 def fixed_fixed_distributed(E, l, delta, F):
@@ -96,7 +96,7 @@ def fixed_fixed_distributed(E, l, delta, F):
     equations = [sympy.Eq(F, 384*E*I*delta/l**3),              # 力の合計とたわみの関係
                  sympy.Eq(M, F*l/12)]                          # 曲げモーメント（両端で最大。中央は、この半分）
     variables = {"E": E, "l": l, "delta": delta, "F": F, "M": M}
-    return figure, equations, variables
+    return figure, equations, variables, fixed_fixed_distributed
 
 
 def supported_supported_distributed(E, l, delta, F):
@@ -114,7 +114,7 @@ def supported_supported_distributed(E, l, delta, F):
     equations = [sympy.Eq(F, 384*E*I*delta/(5*l**3)),          # 力の合計とたわみの関係
                  sympy.Eq(M, F*l/8)]                           # 曲げモーメント（中央で最大）
     variables = {"E": E, "l": l, "delta": delta, "F": F, "M": M}
-    return figure, equations, variables
+    return figure, equations, variables, supported_supported_distributed
 
 
 def forces_along_beam(support, l, F):

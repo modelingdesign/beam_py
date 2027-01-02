@@ -7,6 +7,7 @@ import threading          # 2つの計算を、同時に動かすために使う
 import mpmath             # sympy が、数値の計算に使っているライブラリ
 import pytest             # テスト用のライブラリ
 import tawami             # 調べるプログラム
+from tawami.solver import check_sizes            # 断面の形になる寸法かを確かめる関数
 from tawami.supports import forces_along_beam    # せん断力図と曲げモーメント図の計算
 
 
@@ -125,7 +126,7 @@ def test_all_sections_and_supports():
     ]
     for section, I, e in sections:                        # 断面を1つずつ取り出し、
         for support, C_delta, C_M in supports:            # 支え方6種類と組み合わせて計算する
-            result = tawami.solve_beam(
+            result, answer_names = tawami.calculate_beam(
                 section,
                 support(E=E, l=l, delta=delta, F=tawami.unknown1),
                 tawami.bending_stress(sigma_B=sigma_B, S=tawami.unknown2),
@@ -143,6 +144,36 @@ def test_wrong_number_of_unknowns():
             tawami.rectangle(w=5, h=tawami.unknown1),
             tawami.fixed_free(E=2300, l=15, delta=2, F=tawami.unknown2),
         )
+
+
+def test_wrong_values():
+    """0 以下の値や、大きすぎる穴や板の厚みがあるときだけ、解く前に、直し方の文を出して止まるか"""
+    support = tawami.fixed_free(E=2300, l=15, delta=2, F=tawami.unknown1)
+    plates = {"w": 5, "h": 2, "t_f": 1.2, "t_w": 1}
+    check_sizes([tawami.hollow_circle], {"d_in": 3})      # 断面の直径が、まだ決まっていないときは、止まらない
+    tawami.calculate_beam(tawami.t_shape(**plates), support)    # 横の板が1枚なら、高さに収まる
+    for section, words in [
+        [tawami.rectangle(w=5, h=0),                            "断面の高さ h には、0 より大きい数値"],
+        [tawami.rectangle(w=-5, h=0.7),                         "断面の幅 w には、0 より大きい数値"],
+        [tawami.hollow_circle(d=2, d_in=2),                     "直径"],
+        [tawami.hollow_rectangle(w=5, h=2, w_in=3, h_in=2.5),   "高さ"],
+        [tawami.i_shape(**plates),                              "横の板（2枚）"],    # 2枚だと、合計が高さを超える
+        [tawami.inverted_u_shape(w=5, h=2, t_f=1.2, t_w=2.5),   "縦の板（2枚）"],
+    ]:
+        with pytest.raises(ValueError, match=words):      # match：エラーの文に、この言葉が入っているか
+            tawami.calculate_beam(section, support)
+
+
+def test_same_unknown_twice():
+    """正方形のように、同じ unknown1 を2か所に書いて、2つの寸法をそろえられるか"""
+    result = tawami.solve_beam(
+        tawami.rectangle(w=tawami.unknown1, h=tawami.unknown1),
+        tawami.fixed_free(E=2300, l=15, delta=0.7, F=1),
+        tawami.bending_stress(sigma_B=45, S=tawami.unknown2),
+        tawami.fatigue_one_way(a=1.9, b=0.15, N=1e6, S_f=tawami.unknown3),
+    )
+    assert is_close(result.loc["w", "値"], (4*1*15**3/(2300*0.7))**(1/4))                        # 力の式 F = E*w*h^3*δ/(4*l^3) に w = h を入れて、解いたもの
+    assert result.loc["w", "値"] == result.loc["h", "値"]
 
 
 def test_forces_along_beam():
@@ -171,7 +202,7 @@ def test_two_calculations_at_once():
     digits_before = mpmath.mp.prec
 
     def calculate_many_times():
-        for count in range(10):
+        for count in range(3):                            # solve_beam は、直し方を求めるために、1回で10回以上計算する
             test_height_for_target()
 
     threads = [threading.Thread(target=calculate_many_times, daemon=True) for number in range(2)]    # daemon=True：計算が終わらなくても、テストは終われるようにする

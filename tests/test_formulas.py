@@ -61,8 +61,8 @@ def test_all_formulas():
                     assert math.isclose(calculate_right_side(right_side, table), table.loc[variable_name, "値"], rel_tol=1e-6), f"{section} {support} {variable_name}"
 
 
-def test_reasons():
-    """直し方の理由に出す、曲げ応力をまとめた式（σ = C E e δ / l^2 と、σ = F l / (C Z)）が、計算した応力と合うか"""
+def test_stress_formulas():
+    """安全率が何に比例するかの、もとになる式（σ = C E e δ / l^2 と、σ = F l / (C Z)）が、計算した応力と合うか"""
     # [支え方の関数, たわみ量が決まっているときの C, 押す力が決まっているときの C] … 解説の3.1節の表の、C_sigma と C_M
     for support, sigma_constant, moment_constant in [
         [tawami.fixed_free, 3, 1], [tawami.supported_supported, 12, 4], [tawami.fixed_fixed, 24, 8],
@@ -112,8 +112,10 @@ def test_target_text():
     assert formulas.target_text("S", table, 3) == r"$\lt 3$ ×"
 
 
-def test_number_text():
-    """大きい数や小さい数が、1.83e+06 のような書き方にならないか"""
-    assert formulas.number_text(1830000) == "1830000"
-    assert formulas.number_text(0.09177) == "0.09177"
-    assert formulas.number_text(2.0) == "2"
+def test_proportion_text():
+    """安全率が何に比例するかの分数が、上は緑、下は赤の数式になるか。途中の値で書いたときは、その意味も出すか"""
+    assert formulas.proportion_text([[["sigma_B", 1], ["l", 2]], [["E", 1], ["h", 1], ["delta", 1]]]) == (
+        r"$S, S_f \propto \dfrac{\textcolor{#1b6b30}{\sigma_B l^2}}{\textcolor{#b3261e}{E h \delta}}$"
+    )
+    assert "断面係数" in formulas.explain_proportion([[["sigma_B", 1], ["Z", 1]], [["F", 1], ["l", 1]]])
+    assert "中立軸" in formulas.explain_proportion([[["sigma_B", 1], ["l", 2]], [["E", 1], ["e", 1], ["delta", 1]]])

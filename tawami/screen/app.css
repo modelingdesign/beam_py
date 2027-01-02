@@ -253,10 +253,38 @@ input[type="text"] {
   padding-left: 20px;
 }
 
-/* 表：行の高さを小さくし、「20.5 [mm] 以上」のような値を、途中で折り返さない */
+/* 増やすと強くなるもの（緑）と、弱くなるもの（赤）：直し方の表と、その理由の文に使う。分数の色は、formulas.py に書いてある */
+.stronger { color: #1b6b30; font-weight: bold; white-space: nowrap; }
+.weaker { color: #b3261e; font-weight: bold; white-space: nowrap; }
+
+/* 直し方の理由：太字の1文の下に、比例の式と、その読み方を、横に並べる */
+.reason {
+  margin-top: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #f3f4f6;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.reason > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 4px;
+}
+.reason .paragraph {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+.reason marimo-tex {
+  font-size: 1.0625rem;
+  white-space: nowrap;
+}
+
+/* 表：行の高さを小さくし、「20.5 [mm] 以上」のような値を、途中で折り返さない（文字の大きさは、右側の幅に4列が収まる、一番大きい値） */
 :is([data-cell-name="fixes"], [data-cell-name="no_answer"]) :is(td, th) {
   padding: 3px 8px !important;
-  font-size: 0.875rem;
+  font-size: 13px;
 }
 td strong {
   white-space: nowrap;

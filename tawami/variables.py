@@ -6,6 +6,7 @@ import sympy    # 数式を扱うライブラリ。使うときは、sympy.Eq �
 unknown1 = 10**sympy.Symbol("log10_unknown1")      # 知りたい値の1つ目。数値の代わりに書く
 unknown2 = 10**sympy.Symbol("log10_unknown2")      # 知りたい値の2つ目
 unknown3 = 10**sympy.Symbol("log10_unknown3")      # 知りたい値の3つ目
+unknown4 = 10**sympy.Symbol("log10_unknown4")      # 知りたい値の4つ目（安全率の目標に合わせて、ほかの値を2つ求めるときに使う）
 I = 10**sympy.Symbol("log10_I")                    # 断面二次モーメント（ここから下は、別の関数に書いた式どうしをつなぐ変数）
 Z = 10**sympy.Symbol("log10_Z")                    # 断面係数
 h_w = 10**sympy.Symbol("log10_h_w")                # 縦の板の高さ（T字形やI字形などの断面で、横の板の厚みを除いた高さ）

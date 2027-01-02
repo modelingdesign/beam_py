@@ -4,11 +4,12 @@ from tawami.variables import h_w, w_f, A, e    # 縦の板の高さ、横の板�
 from tawami.variables import I, Z              # 断面二次モーメントと、断面係数
 
 
-# 断面、梁、応力、疲労の関数は、どれも「模式図、式、変数」の3つを返す
-#   引数      ：数値か unknown1、unknown2、unknown3 を書く。書き忘れや書き間違いがあれば、Python がエラーを出して止める。
+# 断面、梁、応力、疲労の関数は、どれも「模式図、式、変数、関数自身」の4つを返す
+#   引数      ：数値か、unknown1 から unknown4 までを書く。書き忘れや書き間違いがあれば、Python がエラーを出して止める。
 #   figure    ：模式図と、画面に出す式。引用符3つで囲んだ所が、改行を含む1つの文字列になる。
 #   equations ：計算に使う式のリスト。sympy.Eq(左辺, 右辺) が「左辺 = 右辺」を表す。直すときは figure の式も直す。
 #   variables ：その関数で使う変数を、結果に並べたい順番でまとめた辞書。
+#   4つ目     ：その関数自身（例：rectangle）。値を1つだけ変えて計算し直すときに、もう一度呼ぶために使う（solver.py の change_values）。
 
 def rectangle(w, h):
     figure = """
@@ -23,7 +24,7 @@ def rectangle(w, h):
     equations = [sympy.Eq(I, w*h**3/12),                       # 断面二次モーメント
                  sympy.Eq(Z, w*h**2/6)]                        # 断面係数
     variables = {"w": w, "h": h, "I": I, "Z": Z}
-    return figure, equations, variables
+    return figure, equations, variables, rectangle
 
 
 def hollow_rectangle(w, h, w_in, h_in):
@@ -41,7 +42,7 @@ def hollow_rectangle(w, h, w_in, h_in):
     equations = [sympy.Eq(I + w_in*h_in**3/12, w*h**3/12),     # 中空 ＋ 内側 ＝ 外側（引き算が無いほうが、数値で解きやすい）
                  sympy.Eq(Z, I/(h/2))]                         # 図心から一番遠い、上と下の端までの距離が h/2
     variables = {"w": w, "h": h, "w_in": w_in, "h_in": h_in, "I": I, "Z": Z}
-    return figure, equations, variables
+    return figure, equations, variables, hollow_rectangle
 
 
 def circle(d):
@@ -56,7 +57,7 @@ def circle(d):
     equations = [sympy.Eq(I, sympy.pi*d**4/64),                # sympy.pi は円周率
                  sympy.Eq(Z, sympy.pi*d**3/32)]
     variables = {"d": d, "I": I, "Z": Z}
-    return figure, equations, variables
+    return figure, equations, variables, circle
 
 
 def hollow_circle(d, d_in):
@@ -73,7 +74,7 @@ def hollow_circle(d, d_in):
     equations = [sympy.Eq(I + sympy.pi*d_in**4/64, sympy.pi*d**4/64),   # 中空 ＋ 内側 ＝ 外側
                  sympy.Eq(Z, I/(d/2))]                         # 図心から一番遠い、上と下の端までの距離が d/2
     variables = {"d": d, "d_in": d_in, "I": I, "Z": Z}
-    return figure, equations, variables
+    return figure, equations, variables, hollow_circle
 
 
 def ellipse(w, h):
@@ -89,7 +90,7 @@ def ellipse(w, h):
     equations = [sympy.Eq(I, sympy.pi*w*h**3/64),
                  sympy.Eq(Z, sympy.pi*w*h**2/32)]
     variables = {"w": w, "h": h, "I": I, "Z": Z}
-    return figure, equations, variables
+    return figure, equations, variables, ellipse
 
 
 def triangle(w, h):
@@ -106,7 +107,7 @@ def triangle(w, h):
     equations = [sympy.Eq(I, w*h**3/36),
                  sympy.Eq(Z, w*h**2/24)]                       # 中立軸から遠い方の端は、とがった方の端（距離は 2*h/3）
     variables = {"w": w, "h": h, "I": I, "Z": Z}
-    return figure, equations, variables
+    return figure, equations, variables, triangle
 
 
 def trapezoid(w, w_narrow, h):
@@ -125,7 +126,7 @@ def trapezoid(w, w_narrow, h):
                  sympy.Eq(I, h**3*(w**2 + 4*w*w_narrow + w_narrow**2)/(36*(w + w_narrow))),
                  sympy.Eq(Z, I/e)]
     variables = {"w": w, "w_narrow": w_narrow, "h": h, "e": e, "I": I, "Z": Z}
-    return figure, equations, variables
+    return figure, equations, variables, trapezoid
 
 
 # ここから下は、板を組み合わせた断面。寸法は、どれも次の4つで表す
@@ -164,7 +165,7 @@ def t_shape(w, h, t_f, t_w):
     """
     equations = flat_top_equations(w, h, t_f, t_w_total=t_w)
     variables = {"w": w, "h": h, "t_f": t_f, "t_w": t_w, "h_w": h_w, "A": A, "e": e, "I": I, "Z": Z}
-    return figure, equations, variables
+    return figure, equations, variables, t_shape
 
 
 def inverted_u_shape(w, h, t_f, t_w):
@@ -186,7 +187,7 @@ def inverted_u_shape(w, h, t_f, t_w):
     """
     equations = flat_top_equations(w, h, t_f, t_w_total=2*t_w)
     variables = {"w": w, "h": h, "t_f": t_f, "t_w": t_w, "h_w": h_w, "A": A, "e": e, "I": I, "Z": Z}
-    return figure, equations, variables
+    return figure, equations, variables, inverted_u_shape
 
 
 def inverted_l_shape(w, h, t_f, t_w):
@@ -209,7 +210,7 @@ def inverted_l_shape(w, h, t_f, t_w):
     """
     equations = flat_top_equations(w, h, t_f, t_w_total=t_w)
     variables = {"w": w, "h": h, "t_f": t_f, "t_w": t_w, "h_w": h_w, "A": A, "e": e, "I": I, "Z": Z}
-    return figure, equations, variables
+    return figure, equations, variables, inverted_l_shape
 
 
 def i_shape(w, h, t_f, t_w):
@@ -232,7 +233,7 @@ def i_shape(w, h, t_f, t_w):
                  sympy.Eq(I, t_w*h_w**3/12 + 2*(w*t_f**3/12 + w*t_f*((h_w + t_f)/2)**2)),    # 縦の板 ＋ 横の板2枚（上の式を、引き算が無い形に直したもの）
                  sympy.Eq(Z, I/(h/2))]
     variables = {"w": w, "h": h, "t_f": t_f, "t_w": t_w, "h_w": h_w, "I": I, "Z": Z}
-    return figure, equations, variables
+    return figure, equations, variables, i_shape
 
 
 def h_shape(w, h, t_f, t_w):
@@ -255,7 +256,7 @@ def h_shape(w, h, t_f, t_w):
                  sympy.Eq(I, (2*t_w*h**3 + w_f*t_f**3)/12),                 # 縦の板2枚 ＋ 横の板
                  sympy.Eq(Z, I/(h/2))]
     variables = {"w": w, "h": h, "t_f": t_f, "t_w": t_w, "w_f": w_f, "I": I, "Z": Z}
-    return figure, equations, variables
+    return figure, equations, variables, h_shape
 
 
 def c_shape(w, h, t_f, t_w):
@@ -279,4 +280,4 @@ def c_shape(w, h, t_f, t_w):
                  sympy.Eq(I, t_w*h_w**3/12 + 2*(w*t_f**3/12 + w*t_f*((h_w + t_f)/2)**2)),
                  sympy.Eq(Z, I/(h/2))]
     variables = {"w": w, "h": h, "t_f": t_f, "t_w": t_w, "h_w": h_w, "I": I, "Z": Z}
-    return figure, equations, variables
+    return figure, equations, variables, c_shape

@@ -35,7 +35,7 @@ def texts_in_program(file_name):
 
 
 @pytest.mark.parametrize("file_name", [                     # 下のテストを、ファイルの数だけくり返す
-    "screen/app.py", "screen/advice.py", "screen/trouble.py", "screen/formulas.py", "screen/pictures.py", "materials.py", "variables.py", "plots.py",
+    "screen/app.py", "screen/formulas.py", "screen/pictures.py", "solver.py", "advice.py", "trouble.py", "texts.py", "materials.py", "variables.py", "plots.py",
 ])
 def test_all_texts_have_english(file_name):
     """画面に出す文が、全部、対訳表で英語に直せるか"""
