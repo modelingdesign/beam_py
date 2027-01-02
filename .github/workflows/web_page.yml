@@ -84,6 +84,9 @@ jobs:
           zensical build --strict
           python docs/web/formulas_to_pictures.py web_page/docs
 
+      - name: リンクを X などに貼ったときに、題名、説明、絵が出るようにする
+        run: python docs/web/add_link_cards.py web_page
+
       - name: 書き出したページを開いて、本当に動くかを確かめる
         run: python tests/check_web_page.py web_page
 

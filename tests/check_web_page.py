@@ -5,6 +5,8 @@
 """
 import functools                    # フォルダを決めた、ページの送り役を作るために使う
 import http.server                  # ページをブラウザに送る、簡単なサーバー
+import pathlib                      # ページのファイルを開くために使う
+import re                           # ページの中から、絵の場所を探すために使う
 import sys                          # 実行するときに書いたフォルダの名前を受け取る
 import threading                    # サーバーを、ブラウザの操作と同時に動かすために使う
 import playwright.sync_api          # ブラウザを自動で操作するライブラリ
@@ -60,6 +62,15 @@ def check_reload(browser):
     assert len(failed_addresses) == 1
 
 
+def check_link_card(page_name):
+    """リンクを貼ったときに出る題名と絵の印（docs/web/add_link_cards.py が足す）があるか。その絵のファイルも、ページのフォルダに入っているか"""
+    page_folder = pathlib.Path(sys.argv[1])
+    page_text = (page_folder/page_name).read_text(encoding="utf-8")
+    assert '<meta property="og:title"' in page_text
+    picture_name = re.search('"og:image" content="https://modelingdesign.github.io/tawami/(.*?)"', page_text)[1]
+    assert (page_folder/picture_name).exists()
+
+
 # 2. Chrome の元になっているブラウザ（Chromium）と、Firefox の両方で確かめる
 with playwright.sync_api.sync_playwright() as browser_tools:
     for browser_tool in [browser_tools.chromium, browser_tools.firefox]:
@@ -68,3 +79,7 @@ with playwright.sync_api.sync_playwright() as browser_tools:
         check_reload(browser)
         browser.close()
         print(f"ページは、{browser_tool.name} で、正しく動きました")
+
+# 3. リンクを貼ったときの表示を、操作画面と解説で確かめる
+for page_name in ["index.html", "docs/index.html", "docs/examples/button.html"]:
+    check_link_card(page_name)
