@@ -11,9 +11,11 @@
 特に、梁に見立てたボタンの強度設計を主眼に置いています。
 計算の考え方、設計例、プログラムの中身は、**[解説](https://modelingdesign.github.io/tawami/docs/)** で説明しています（同じものを、[GitHub でも読めます](https://github.com/modelingdesign/tawami/blob/main/docs/README.md)）。
 
+
 ## 使い方
 
 使い方は3つあります。どれも、同じ計算をします。
+
 
 ### Web ページで使う
 
@@ -30,6 +32,7 @@
 
 <img src="https://raw.githubusercontent.com/modelingdesign/tawami/main/docs/figures/app_screen.png" width="800" alt="tawami の操作画面。左に、材料、断面、支え方と力、一発破壊、疲労破壊の入力欄が並び、右に、「壊れます」という判定、2つの安全率、直し方と、その理由の式が出ている。その下に、計算の式が、数字と答えを入れて並んでいる">
 
+
 ### 同じ画面を、自分の PC で開く
 
 [Python](https://www.python.org/)（3.11以上）を入れてから、次のように打つと、必要なライブラリも一緒に入ります（Mac では、`pip` の代わりに `pip3` と打ちます）。
@@ -45,6 +48,7 @@ tawami
 ```
 
 `tawami` が見つからないと表示されるときは、代わりに `python -m tawami`（Mac では `python3 -m tawami`）と打ってください。新しい版に替えるときは、`pip install --upgrade tawami` と打ちます。
+
 
 ### プログラムを書いて使う
 
@@ -94,6 +98,7 @@ delta                  -9 [%]   1.07 [mm] 以下  押した所のたわみ
 
 安全率の目標を満たす寸法を、直接求めることもできます。例えば、`rectangle(w=5, h=unknown4)` のように、`unknown` を1つ多く書くと、2つの安全率が両方とも目標以上になる、ぎりぎりの高さが求まります。目標を変えるときは、`solve_beam` の最後に `target_S=3, target_S_f=1.5` のように書きます。寸法の決め方は、[ボタンの設計例](https://modelingdesign.github.io/tawami/docs/examples/button.html#2-操作画面で寸法を決める) にあります。
 
+
 ## グラフ
 
 計算の結果を渡すと、グラフを返します。後ろに `.show()` を付けると、ブラウザで開きます。操作画面のグラフも、同じ関数で作っています。
@@ -104,6 +109,7 @@ delta                  -9 [%]   1.07 [mm] 以下  押した所のたわみ
 | 修正グッドマン線図 | `plot_goodman` | 梁の応力が、壊れない範囲に入っているか | [5.9節](https://modelingdesign.github.io/tawami/docs/theory/5_fatigue.html#59-グラフの見方) |
 | S-N曲線 | `plot_sn_curve` | 繰り返し回数に対して、応力にどのくらい余裕があるか | [5.9節](https://modelingdesign.github.io/tawami/docs/theory/5_fatigue.html#59-グラフの見方) |
 | 寸法を変えたときの安全率 | `plot_safety_factors` | どの寸法なら、安全率の目標を満たすか | [7.5節](https://modelingdesign.github.io/tawami/docs/theory/7_dimensions.html#75-プログラムで寸法を決める) |
+
 
 ## 関数と、解説の対応
 
@@ -124,18 +130,6 @@ S-N曲線の係数 `a`、`b` は、材料や試験条件で変わり、片振り
 
 割れる前に、曲がったまま元に戻らなくなることもあります。これを防ぐための、安全率の目標の決め方は、[解説の4.5節](https://modelingdesign.github.io/tawami/docs/theory/4_strength.html#45-元に戻る限界と安全率の目標) にあります。
 
-## 今後の予定
-
-上から順に、1つずつ進めます。どの段階でも、`python -m pytest` が全部合格することを確かめます。
-
-### 1〜6（完了）
-
-1. ファイルを分ける
-2. グラフを足す（Plotly）
-3. 名前を `tawami` にそろえる
-4. 操作画面を作る（marimo）。日本語と英語を切り替えられる
-5. Web で公開する（GitHub Pages）。操作画面と解説が、main に取り込むたびに、自動で新しくなる
-6. ライブラリとして公開する（[PyPI](https://pypi.org/project/tawami/)）。新しい版を公開する手順は、解説の [PyPI への公開](https://modelingdesign.github.io/tawami/docs/program/release.html) にある
 
 ## フォルダ構成
 
@@ -180,6 +174,7 @@ tawami/                 リポジトリ
    ├─ figures/          解説の図
    └─ web/              解説を Web ページに直すときに使うファイル
 ```
+
 
 ## In English
 
