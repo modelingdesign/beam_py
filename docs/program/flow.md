@@ -39,6 +39,15 @@ S_f 0.8093  [-]  疲労破壊に対する安全率
 - `S`：発生する応力は、1回で壊れる応力の半分ほどです。1回押しただけでは壊れません。
 - `S_f`：1より小さいので、100万回押す前に、疲労で壊れます。
 
+答えの下には、判定と、直し方の表と、強くする向きも出ます。
+
+```
+【判定】× 壊れます
+約17万回くり返すと、疲労で壊れる計算です。100万回まで、もちません。
+```
+
+直し方の表の読み方は、[判定と直し方の求め方](advice.md)で説明しています。
+
 では、高さを何 [mm]にすれば、100万回押しても壊れないでしょうか。今度は、高さ `h` に `unknown1` を書き、疲労破壊に対する安全率 `S_f` に、目標の1.5を書きます。
 
 ```python
@@ -80,11 +89,12 @@ S   3.886   [-]  一発破壊に対する安全率
 | 2 | 全部の関数の式を、1つのリストに集める | [`solver.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/solver.py) の `calculate_beam` |
 | 3 | 連立方程式を解く | `solver.py` の `solve_equations` |
 | 4 | 求めた数値で、結果の表を作る | `solver.py` の `calculate_beam` |
-| 5 | 表と答えを表示する | `solver.py` の `show_result` |
+| 5 | 表と答えを表示する | [`report.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/report.py) の `show_result` |
+| 6 | 判定、直し方、強くする向きを求めて、表示する | `report.py` の `show_advice` と、[`advice.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/advice.py) |
 
-ここからは、1節の最初の計算を例にして、この順番に見ていきましょう。
+ここからは、1節の最初の計算を例にして、1から5までを、順番に見ていきましょう。6は、[判定と直し方の求め方](advice.md)で説明します。
 
-## 3. 関数は、模式図、式、変数の3つを返す
+## 3. 関数は、模式図、式、変数、関数自身の4つを返す
 
 断面、支え方、応力、疲労の関数は、どれも同じ形をしています。長方形断面の関数は、次のように書いてあります（「…」は、省いた所を表します）。
 
@@ -95,16 +105,17 @@ def rectangle(w, h):
     equations = [sympy.Eq(I, w*h**3/12),                       # 断面二次モーメント
                  sympy.Eq(Z, w*h**2/6)]                        # 断面係数
     variables = {"w": w, "h": h, "I": I, "Z": Z}
-    return figure, equations, variables
+    return figure, equations, variables, rectangle
 ```
 
-表：関数が返す3つの値
+表：関数が返す4つの値
 
 | 名前 | 中身 | 使い道 |
 | :-- | :-- | :-- |
 | `figure` | 文字で描いた模式図と、計算式 | 結果と一緒に表示する。計算には使わない |
 | `equations` | 成り立つ式のリスト。`sympy.Eq(左辺, 右辺)` が「左辺 ＝ 右辺」を表す | 連立方程式として解く |
 | `variables` | 変数の名前と、その値の辞書 | 結果の表に、この順番で並べる |
+| `rectangle`（関数自身） | この関数の名前 | 値を1つだけ変えて、計算し直すときに使う（[判定と直し方の求め方の3節](advice.md#3-値を1つだけ変えて計算し直す)） |
 
 `sympy`（シンパイ）は、数式を、文字の入ったまま扱えるライブラリです。 `w` と `h` には、`solve_beam` に書いた値が、そのまま入ります。数値を書けば数値が、`unknown1` を書けば、これから求める変数が入ります。どちらの場合も、関数の中の式は同じです。そのため、1つの関数で、寸法から安全率を求めることも、安全率から寸法を求めることもできます。
 
@@ -138,14 +149,17 @@ def rectangle(w, h):
 # tawami/solver.py
 equations = []                                               # 全部の式を入れるリスト
 variables = {}                                               # 全部の変数を入れる辞書
-for figure, part_equations, part_variables in parts:         # 関数1つ分ずつ取り出す（模式図の figure は、計算には使わない）
+# …
+for figure, part_equations, part_variables, part_function in parts:    # 関数1つ分ずつ取り出す（模式図の figure は、計算には使わない）
     equations.extend(part_equations)                         # 式を後ろに足す
     variables.update(part_variables)                         # 変数を後ろに足す
 # …
 solved = solve_equations(equations)
 ```
 
-`parts` には、`solve_beam` に並べた関数の数だけ、「模式図、式、変数」の組が入っています。いくつ並べても同じ書き方で集められるので、疲労を計算しないときは、疲労の関数を並べなければ大丈夫です。
+`parts` には、`solve_beam` に並べた関数の数だけ、「模式図、式、変数、関数自身」の組が入っています。いくつ並べても同じ書き方で集められるので、疲労を計算しないときは、疲労の関数を並べなければ大丈夫です。
+
+0以下の値や、断面の形にならない寸法（断面より大きい穴など）が書いてあれば、解く前に、直し方を書いて止まります（`check_positive` と `check_sizes`）。
 
 `solve_equations` が答えを探す方法は、[連立方程式の解き方](solver.md)で説明します。
 
@@ -158,8 +172,6 @@ solved = solve_equations(equations)
 for variable_name, value in variables.items():               # 変数名と値を1組ずつ取り出す
     number = float(sympy.sympify(value).subs(solved))        # unknown1 や I を、求めた数値に置き換える（sympify：SymPy の数に直す）
     table.loc[variable_name] = [number] + VARIABLE_INFO[variable_name]   # [値, 単位, 意味] の1行を、表に足す
-    if "unknown" in str(value):                              # unknown を書いた変数なら、名前を控えておく
-        answer_names.append(variable_name)
 ```
 
 単位と意味は、`variables.py` の `VARIABLE_INFO` という辞書に書いてあります。例の計算の表は、次のようになります。
@@ -192,7 +204,7 @@ S_f     0.8093     [-]  疲労破壊に対する安全率
 
 ## 7. 表示とグラフは、計算と分ける
 
-`solve_beam` は、模式図の表示、計算（`calculate_beam`）、結果の表示（`show_result`）を続けて行う関数です。少しずつ寸法を変えながら何度も計算するときや、操作画面のように、結果を別の形で見せるときは、計算だけをする `calculate_beam` を使います。
+`solve_beam` は、模式図の表示、計算（`calculate_beam`）、結果の表示（`show_result`）、判定と直し方の表示（`show_advice`）を続けて行う関数です。直し方を求めるために、中で10回以上計算するので、0.5秒ほどかかります。少しずつ寸法を変えながら何度も計算するときや、操作画面のように、結果を別の形で見せるときは、計算だけをする `calculate_beam` を使います。
 
 グラフの関数は [`plots.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/plots.py) にあります。どの関数も、結果の表を受け取ってグラフを返します。表に全部の値が入っているので、連立方程式を解き直さずに描けます。
 
@@ -214,7 +226,9 @@ S_f     0.8093     [-]  疲労破壊に対する安全率
 | 2 | [`tawami/sections.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/sections.py) | `rectangle`。ほかの関数も、同じ形をしている |
 | 3 | [`tawami/variables.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/variables.py) | つなぐ変数と、変数の単位と意味 |
 | 4 | [`tawami/solver.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/solver.py) | 式を集めて解き、表にする所 |
-| 5 | [`tawami/screen/app.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/screen/app.py) | 操作画面（[操作画面の仕組み](screen.md)） |
+| 5 | [`tawami/advice.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/advice.py) | 判定と直し方（[判定と直し方の求め方](advice.md)） |
+| 6 | [`tawami/report.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/report.py) | `solve_beam` と、結果の表示 |
+| 7 | [`tawami/screen/app.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/screen/app.py) | 操作画面（[操作画面の仕組み](screen.md)） |
 
 ---
 
