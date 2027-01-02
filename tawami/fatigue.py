@@ -3,7 +3,7 @@ import sympy                                           # 数式を扱うライ�
 from tawami.variables import sigma, strength, sigma_w  # 曲げ応力の最大値、引張強さ、両振りで N 回で壊れる応力振幅
 
 
-# 関数の引数と、返す3つの値（模式図、式、変数）の説明は、sections.py の最初に書いてある
+# 関数の引数と、返す4つの値（模式図、式、変数、関数自身）の説明は、sections.py の最初に書いてある
 # N 回くり返したときの、疲労破壊に対する安全率を求める。S_f=1 と書けば、壊れるまでの回数 N も求められる
 #   fatigue_one_way（片振り）：片側だけに力をかけて、離す部品（例：押しボタン）
 #   fatigue_two_way（両振り）：反対側にも、同じ大きさの力をかける部品（例：左右に倒すレバー）。往復で1回と数える
@@ -33,7 +33,7 @@ def fatigue_one_way(a, b, N, S_f):
                  sympy.Eq(1/S_f, sigma_a/sigma_w + sigma_m/strength)]    # 修正Goodmanの式
     sigma_N = 2*sigma_w*strength/(sigma_w + strength)                    # ちょうど N 回で壊れる応力（結果の表に出すだけで、連立方程式には使わない）
     variables = {"a": a, "b": b, "N": N, "sigma_a": sigma_a, "sigma_m": sigma_m, "sigma_w": sigma_w, "sigma_N": sigma_N, "S_f": S_f}
-    return figure, equations, variables
+    return figure, equations, variables, fatigue_one_way
 
 
 def fatigue_two_way(a, b, N, S_f):
@@ -54,7 +54,7 @@ def fatigue_two_way(a, b, N, S_f):
                  sympy.Eq(1/S_f, sigma_a/sigma_w + sigma_m/strength)]    # 修正Goodmanの式
     sigma_N = sigma_w                                                    # ちょうど N 回で壊れる応力（結果の表に出すだけで、連立方程式には使わない）
     variables = {"a": a, "b": b, "N": N, "sigma_a": sigma_a, "sigma_m": sigma_m, "sigma_w": sigma_w, "sigma_N": sigma_N, "S_f": S_f}
-    return figure, equations, variables
+    return figure, equations, variables, fatigue_two_way
 
 
 def breaking_amplitude(a, b, N, sigma_B, mean_ratio):
@@ -64,3 +64,9 @@ def breaking_amplitude(a, b, N, sigma_B, mean_ratio):
     """
     two_way = a*sigma_B/N**b                         # 両振りのとき。S-N曲線の式
     return 1/(1/two_way + mean_ratio/sigma_B)        # 修正Goodmanの式で S_f を 1 にして、応力振幅について解いたもの
+
+
+def breaking_count(values):
+    """壊れるまでの回数 [回] を返す（判定に使う。上の2つの関数の式を直すときは、ここも直す。values：結果の表の「値」の列）"""
+    two_way = values["sigma_a"]/(1 - values["sigma_m"]/values["sigma_B"])        # 修正Goodmanの式で S_f を 1 にして、sigma_w について解いたもの
+    return (values["a"]*values["sigma_B"]/two_way)**(1/values["b"])              # S-N曲線の式を、N について解いたもの

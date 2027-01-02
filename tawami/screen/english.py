@@ -184,12 +184,17 @@ ENGLISH = {
     "<1>、疲労で壊れる計算です。<2>まで、もちません。": "The calculation shows that it breaks by fatigue <1>. It does not last <2>.",
     "1000回もくり返さないうちに": "in less than 1,000 cycles",
     "約<1>くり返すと": "after about <1>",
-    "<1>くり返しても壊れない計算ですが、応力が大きいので、力を抜いても、元の形に戻らないおそれがあります。":
-        "The calculation shows that it lasts <1>, but the stress is high, so it may not return to its original shape when the force is removed.",
-    "<1>くり返しても壊れない計算ですが、材料のばらつきや、計算と実物の差を考えると、余裕が足りません。":
-        "The calculation shows that it lasts <1>, but there is not enough margin for material variation and the difference between calculation and reality.",
-    "<1>くり返しても、壊れない計算です。たわみが大きすぎないかと、くり返した後に元の形へ戻るかは、別に確かめてください。":
-        "The calculation shows that it lasts <1>. Check separately that the deflection is not too large, and that the part returns to its original shape after repeated use.",
+    "<1>くり返すと、ちょうど壊れる計算です。余裕は、まったくありません。": "The calculation shows that it breaks at exactly <1>. There is no margin at all.",
+    "1回力をかけても、壊れない計算です。くり返し力をかけるときは、疲労の関数も並べて確かめてください。":
+        "The calculation shows that it withstands a single load. If the load is repeated, add a fatigue function and check again.",
+    "<1>壊れない計算ですが、応力が大きいので、力を抜いても、元の形に戻らないおそれがあります。":
+        "The calculation shows that it withstands <1>, but the stress is high, so it may not return to its original shape when the force is removed.",
+    "<1>壊れない計算ですが、材料のばらつきや、計算と実物の差を考えると、余裕が足りません。":
+        "The calculation shows that it withstands <1>, but there is not enough margin for material variation and the difference between calculation and reality.",
+    "<1>、壊れない計算です。たわみが大きすぎないかと、くり返した後に元の形へ戻るかは、別に確かめてください。":
+        "The calculation shows that it withstands <1>. Check separately that the deflection is not too large, and that the part returns to its original shape after repeated use.",
+    "1回力をかけても": "a single load",
+    "<1>くり返しても": "<1>",
     "目標 <1>": "Target <1>",
     "求めた値：": "Solved: ",
     "、": ", ",
@@ -200,7 +205,7 @@ ENGLISH = {
     "長さが、断面の高さの<1>倍（<2>）より短い": "The length is less than <1> times the section height (<2>)",
     "繰り返し回数が、1万回から100万回の範囲の外にある": "The number of cycles is outside the range of 10,000 to 1,000,000",
 
-    # 入力の間違いの知らせ（app.py、advice.py）
+    # 入力の間違いの知らせ（app.py、solver.py）
     "# △ 入力を直してください": "# ⚠ Please correct the input",
     "「<1>」には、数字だけを書いてください（例：0.7）。": "Enter only a number in \"<1>\" (for example, 0.7).",
     "「<1>」には、0 より大きい数字を書いてください。": "Enter a number greater than 0 in \"<1>\".",
@@ -213,7 +218,9 @@ ENGLISH = {
     "「求める」が多すぎます。いま、安全率のほかに、<1>に付いています。どれかを外してください。": "\"Solve\" is checked for too many values. Besides the safety factors, it is checked for <1>. Uncheck one of them.",
     "「求める」が、安全率のほかに、1つも付いていません。知りたい値に付けてください。ふつうは「押す力」か「押した所のたわみ」に付けます（片方を決めると、もう片方が決まるため）。":
         "\"Solve\" is not checked for any value other than the safety factors. Check it for the value you want. Usually this is \"Force\" or \"Deflection at the load\" (one of them decides the other).",
-    "数字が大きすぎるか、小さすぎて、計算できません。けたを見直してください。": "The numbers are too large or too small to calculate. Check the number of digits.",
+    "式が <1> 本で、求める変数が <2> 個です。同じ数になるように、unknown の数を見直してください": "There are <1> equations and <2> unknowns. Change the number of unknowns so that they match.",
+    "答えが見つかりません。0 や実現できない数値が無いか、知りたい値の選び方がそれでよいかを見直してください": "No answer was found. Check for zeros and impossible numbers, and check which values you want to solve.",
+    "<1> <2> には、0 より大きい数値を書いてください。": "Enter a number greater than 0 for <2> (<1>).",
     "<1> <2> [mm] を、<3> <4> [mm] より小さくしてください。": "Make the <1> (<2> [mm]) smaller than the <3> (<4> [mm]).",
     "穴の幅": "hole width",
     "穴の高さ": "hole height",
@@ -225,22 +232,21 @@ ENGLISH = {
     "# △ 計算できません": "# ⚠ No answer",
     "理由と、計算できる組み合わせを調べて、下に出します（数秒かかることがあります）。": "Looking for the reason and for combinations that work. They will appear below (this can take a few seconds).",
     "**理由**：<1>": "**Why**: <1>",
-    "力とたわみの、両方に数字が入っています。今の寸法で <1> たわませるには、<2> の力が要るので、「押す力」の欄の <3> と合いません。「押す力」か「押した所のたわみ」の、どちらかに「求める」を付けてください。":
-        "Both the force and the deflection are entered. With these dimensions, a deflection of <1> needs a force of <2>, which does not match the <3> entered for \"Force\". Check \"Solve\" for either \"Force\" or \"Deflection at the load\".",
-    "「<1>」をどう変えても、<2> たわませるのに必要な力は、<3>。「押す力」の欄の <4> と合いません。":
-        "However \"<1>\" is changed, the force needed for a deflection of <2> is <3>. This does not match the <4> entered for \"Force\".",
+    "力とたわみの、両方が数値で決まっています。今の寸法で <1> たわませるには、<2> の力が要るので、決めた力の <3> と合いません。押す力か、押した所のたわみの、どちらかを求めてください。":
+        "Both the force and the deflection are fixed. With these dimensions, a deflection of <1> needs a force of <2>, which does not match the fixed force of <3>. Solve for either the force or the deflection.",
+    "<1>をどう変えても、<2> たわませるのに必要な力は、<3>。決めた力の <4> と合いません。":
+        "However \"<1>\" is changed, the force needed for a deflection of <2> is <3>. This does not match the fixed force of <4>.",
     "<1> より小さくなりません": "never less than <1>",
     "<1> より大きくなりません": "never more than <1>",
-    "「<1>」をどう変えても、ほかの欄の数字に合いません。": "No value of \"<1>\" fits the other numbers.",
-    "<1>、安全率は、S が <2>、S_f が <3> で、いつも目標以上です。ちょうど目標になる値は無いので、「求める」を外して、好きな数字を入れてください。":
-        "<1>, S is <2> and S_f is <3>, so the targets are always met. No value gives exactly the target, so uncheck \"Solve\" and enter any number you like.",
-    "<1>、安全率 <2> は <3> で、欄に入れた <4> になりません。": "<1>, the safety factor <2> is <3>, not the <4> you entered.",
-    "材料と繰り返し回数が決まっていると、S を決めれば、S_f も決まります。S が <1> のとき、S_f は <2> なので、欄に入れた <3> にはなりません。「繰り返し回数」か、どちらかの安全率に、「求める」を付けてください。":
-        "When the material and the number of cycles are fixed, S decides S_f. When S is <1>, S_f is <2>, not the <3> you entered. Check \"Solve\" for \"Number of cycles\" or for one of the safety factors.",
-    "<1>、安全率は、S が <2>、S_f が <3> にしかならず、目標（S は <4> 以上、S_f は <5> 以上）に届きません。":
-        "<1>, S is only <2> and S_f is only <3>. The targets (S: <4> or more, S_f: <5> or more) are not met.",
-    "「<1>」が <2> くらいのときしか、ほかの欄の数字に合いません。そのとき": "\"<1>\" fits the other numbers only at about <2>. There",
-    "「<1>」を <2> から <3> まで変えても": "Even if \"<1>\" is changed from <2> to <3>",
+    "<1>をどう変えても、ほかの値に合いません。": "No value of \"<1>\" fits the other values.",
+    "<1>、安全率は、<2> で、いつも目標以上です。ちょうど目標になる値は無いので、好きな値に決めてください。":
+        "<1>, the safety factors (<2>) always meet the targets. No value gives exactly the target, so choose any value you like.",
+    "<1>、安全率 <2> は <3> で、決めた <4> になりません。": "<1>, the safety factor <2> is <3>, not the chosen value of <4>.",
+    "材料と繰り返し回数が決まっていると、S を決めれば、S_f も決まります。S が <1> のとき、S_f は <2> なので、決めた <3> にはなりません。繰り返し回数か、どちらかの安全率を、求める値にしてください。":
+        "When the material and the number of cycles are fixed, S decides S_f. When S is <1>, S_f is <2>, not the chosen value of <3>. Solve for the number of cycles or for one of the safety factors.",
+    "<1>、安全率は、<2> にしかならず、目標（<3>）に届きません。": "<1>, the safety factors are only <2>, and the targets (<3>) are not met.",
+    "<1>が <2> くらいのときしか、ほかの値に合いません。そのとき": "\"<1>\" fits the other values only at about <2>. There",
+    "<1>を <2> から <3> まで変えても": "Even if \"<1>\" is changed from <2> to <3>",
     "### こうすると、計算できます": "### Combinations that work",
     "「求める」を1つ付け替えるだけでは、計算できません。安全率に「求める」を付けて、ほかの「求める」を減らしてみてください。": "Moving one \"Solve\" is not enough. Check \"Solve\" for the safety factors, and uncheck it for some of the other values.",
     "| 「求める」の付け替え | 答え |": "| Move \"Solve\" | Answer |",
@@ -249,19 +255,25 @@ ENGLISH = {
     # 直し方（app.py と formulas.py）
     "### 変えてよい範囲（どれか1つを変えるとき）": "### Allowable range (when changing only one of these)",
     "### 直し方（どれか1つを変える）": "### How to fix it (change one of these)",
-    "| 変える所 | 目標を満たす値 | そのときの<1> |": "| Change | To meet the targets | <1> at that value |",
-    "| <1> | **<2> 以上** | <3> |": "| <1> | **<2> or more** | <3> |",
-    "| <1> | **<2> 以下** | <3> |": "| <1> | **<2> or less** | <3> |",
-    r"**まとめると**：たわみが決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{C E e \delta}{l^2}$ になります（$C$：支え方で決まる数、$e$：中立軸から遠い方の端までの距離）。":
-        r"**In short**: When the deflection is fixed, steps 1 to 3 combine into the bending stress $\sigma = \dfrac{C E e \delta}{l^2}$ ($C$: a constant set by the supports, $e$: the distance from the neutral axis to the far edge).",
-    "長さの2乗で割るので、**長くする**のが、一番応力を下げやすい方法です。厚くすると、逆に応力が大きくなります。幅は、変えても応力はほとんど変わらず、力だけが変わります。":
-        "Because the length is squared in the denominator, **making the beam longer** is the easiest way to lower the stress. Making it thicker raises the stress. Changing the width hardly changes the stress, only the force.",
-    r"**まとめると**：力が決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{F l}{C Z}$ になります（$C$：支え方で決まる数）。":
-        r"**In short**: When the force is fixed, steps 1 to 3 combine into the bending stress $\sigma = \dfrac{F l}{C Z}$ ($C$: a constant set by the supports).",
-    "断面係数 $Z$ は、厚くすると大きく増えるので、**厚くする**のが、一番応力を下げやすい方法です。短くしても、応力は下がります。":
-        "The section modulus $Z$ grows quickly with thickness, so **making the beam thicker** is the easiest way to lower the stress. Making it shorter also lowers the stress.",
-
+    "| 変える所 | 1割増やすと": "| Change | Effect of",
+    "安全率は | 目標を満たす値 | そのときの <1> |": "+10% | To meet targets | <1> then |",
+    "| <1> | <2> | **<3> 以上** | <4> |": "| <1> | <2> | **<3> or more** | <4> |",
+    "| <1> | <2> | **<3> 以下** | <4> |": "| <1> | <2> | **<3> or less** | <4> |",
+    "たわみ": "Deflection",
+    "変わらない": "No change",
     "1つだけを変えても、目標は満たせません。2つ以上を変えるか、材料を替えてください。": "Changing only one value cannot meet the targets. Change two or more, or choose another material.",
+
+    # 強くする向きと、その理由（advice.py と formulas.py）
+    "たわみが決まっているときは、ゆるやかに曲がる、長くて薄い梁ほど、壊れにくくなります。":
+        "When the deflection is fixed, a long and thin beam is stronger, because it bends gently.",
+    "力が決まっているときは、曲がりにくい、短くて厚い梁ほど、壊れにくくなります。":
+        "When the force is fixed, a short and thick beam is stronger, because it is stiff.",
+    "力とたわみの両方が決まっているので、1つの値を変えると、<1>も一緒に変わります。":
+        "Both the force and the deflection are fixed, so when one value changes, this also changes: <1>.",
+    '1 から 4 の式をまとめると、2つの安全率は、この分数に比例します。<span class="stronger">上の値</span>は、増やすと強くなり、<span class="weaker">下の値</span>は、増やすと弱くなります。':
+        'Steps 1 to 4 combine into this: both safety factors are proportional to this fraction. Increasing a value on the <span class="stronger">top</span> makes the beam stronger. Increasing one on the <span class="weaker">bottom</span> makes it weaker.',
+    "$Z$ は断面係数で、断面が厚いほど大きくなります。": "$Z$ is the section modulus. It is larger for a thicker section.",
+    "$e$ は、中立軸から遠い方の端までの距離で、断面が薄いほど小さくなります。": "$e$ is the distance from the neutral axis to the far edge. It is smaller for a thinner section.",
 
     # 計算の式の、説明と、式の名前（formulas.py）
     "次の<1>本の式を、全部同時に満たす値を求めています（連立方程式）。分からない値は、「求める」を付けた<2>個（青い記号の <3>）と、途中の値の<4>個（<5>）です。":
@@ -334,6 +346,8 @@ ENGLISH = {
     # いろいろな文の一部になる、短い形（長い文に先に合わないように、最後に置く）
     "<1> から <2>": "<1> to <2>",
     "<1>、<2>": "<1>, <2>",
+    "<1> が <2>": "<1> = <2>",                                           # 例：S が 2.07
+    "<1> は <2> 以上": "<1>: <2> or more",                               # 例：S は 2 以上
     "- <1>": "- <1>",
     "「<1>」": "\"<1>\"",
 }

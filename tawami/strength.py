@@ -4,7 +4,7 @@ from tawami.variables import Z, M, sigma        # 断面係数、曲げモーメ
 from tawami.variables import strength           # 引張強さ
 
 
-# 関数の引数と、返す3つの値（模式図、式、変数）の説明は、sections.py の最初に書いてある
+# 関数の引数と、返す4つの値（模式図、式、変数、関数自身）の説明は、sections.py の最初に書いてある
 # 応力と、一発破壊に対する安全率を求める。どの断面と梁にも同じ式が使える
 
 def bending_stress(sigma_B, S):
@@ -21,4 +21,4 @@ def bending_stress(sigma_B, S):
                  sympy.Eq(strength, sigma_B),                  # 引張強さを、疲労の関数でも使えるようにする
                  sympy.Eq(S, strength/sigma)]                  # 安全率 ＝ 引張強さ ÷ 応力
     variables = {"sigma": sigma, "sigma_B": sigma_B, "S": S}
-    return figure, equations, variables
+    return figure, equations, variables, bending_stress

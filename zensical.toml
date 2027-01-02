@@ -31,6 +31,7 @@ nav = [
   { "プログラムの解説" = [
     "program/flow.md",
     "program/solver.md",
+    "program/advice.md",
     "program/screen.md",
     "program/customize.md",
     "program/web_page.md",

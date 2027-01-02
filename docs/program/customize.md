@@ -22,22 +22,24 @@ python -m tawami
 python -m pytest
 ```
 
-最後の行に「49 passed」のように出れば、全部合格です（数は、テストを足すと増えます）。「failed」と出たときは、その上に、合わなかった所と値が表示されます。
+最後の行に「80 passed」のように出れば、全部合格です（数は、テストを足すと増えます）。「failed」と出たときは、その上に、合わなかった所と値が表示されます。
 
 表：テストのファイルと、確かめていること（ファイルは、[`tests/`](https://github.com/modelingdesign/tawami/tree/main/tests) にあります）
 
 | ファイル | 確かめていること |
 | :-- | :-- |
-| `test_beam.py` | 計算の答えが、解説の式や、別の方法で計算した値と合うか |
+| `test_beam.py` | 計算の答えが、解説の式や、別の方法で計算した値と合うか。使えない値を書いたときに、止まるか |
 | `test_plots.py` | グラフの線と点が、計算の結果と同じ所に描かれるか |
 | `test_materials.py` | 材料の値が、解説の表と同じか |
-| `test_advice.py` | 判定と直し方が正しいか。直し方の値で計算し直すと、目標を満たすか |
+| `test_advice.py` | 判定、直し方、強くする向きが正しいか。直し方の値で計算し直すと、目標を満たすか |
 | `test_trouble.py` | 計算できないときの理由が正しいか。すすめた組み合わせで、本当に計算できるか |
+| `test_report.py` | `solve_beam` が表示する文と値が正しいか |
+| `test_texts.py` | 数値が、読みやすい文字に直るか |
 | `test_formulas.py` | 画面の数式が、計算に使う式と合うか |
 | `test_english.py` | 画面の文が、全部英語に直せるか |
 | `test_app.py` | 操作画面の全部のセルが、エラーを出さずに動くか |
 | `test_docs.py` | プログラムの解説に写した行が、実際のプログラムと同じか |
-| `test_package.py` | 配布のための設定に、使うライブラリが全部書いてあるか |
+| `test_package.py` | 配布のための設定に、使うライブラリが全部書いてあるか。marimo が無くても計算できるか |
 
 ## 2. 材料を足す
 
@@ -93,12 +95,16 @@ def diamond(w, h):
     equations = [sympy.Eq(I, w*h**3/48),                       # 断面二次モーメント
                  sympy.Eq(Z, w*h**2/24)]                       # 断面係数
     variables = {"w": w, "h": h, "I": I, "Z": Z}
-    return figure, equations, variables
+    return figure, equations, variables, diamond
 ```
 
-次に、`tawami/__init__.py` の、断面の関数を読み込んでいる行に、`diamond` を足します。これで、`solve_beam(diamond(w=5, h=2), …)` と書いて計算できるようになります。
+最後の `diamond` は、関数自身の名前です。直し方を求めるときに、寸法を変えて、この関数をもう一度呼ぶために使います（[判定と直し方の求め方の3節](advice.md#3-値を1つだけ変えて計算し直す)）。
 
-`w` や `h` のような、今ある変数だけで表せない断面では、`tawami/variables.py` の `VARIABLE_INFO` に、新しい変数の単位と意味も足します。断面の関数の中だけで使う、途中の値の変数（T字形の `h_w` など）も、`variables.py` に用意します。
+次に、`tawami/__init__.py` の、断面の関数を読み込んでいる行に、`diamond` を足します。これで、`solve_beam(diamond(w=5, h=2), …)` と書いて計算できるようになります。判定や直し方も、ほかの断面と同じように出ます。
+
+`w` や `h` のような、今ある変数だけで表せない断面では、`tawami/variables.py` の `VARIABLE_INFO` に、新しい変数の単位と意味も足します。断面の関数の中だけで使う、途中の値の変数（T字形の `h_w` など）も、`variables.py` に用意します。また、新しい寸法の変数を、直し方の表にも出したいときは、[`advice.py`](https://github.com/modelingdesign/tawami/blob/main/tawami/advice.py) の最初にある `DESIGN_NAMES` と `LIMIT_NAMES` に足します。
+
+断面の高さの変数は、`h`（円形なら `d`）という名前にしてください。「梁が短すぎる」などの注意を出すときに、断面の高さとして使うためです。
 
 ### 操作画面に出す
 
@@ -163,7 +169,7 @@ DIAMOND = f'<path d="M 40 75 L 90 40 L 140 75 L 90 110 Z" {SECTION}/>'
 
 ## 5. 画面の文を直す
 
-`tawami/screen/` の中の、日本語の文を直します。直した文は、`english.py` の対訳表でも直します。対訳表の左側には、画面に出す日本語と、1文字も違わない文を書きます。`<1>` は、数値や言葉が入る所を表します。
+判定や注意の文は `tawami/advice.py` に、計算できない理由の文は `tawami/trouble.py` に、そのほかの画面の文は `tawami/screen/` の中にあります。直した文は、`tawami/screen/english.py` の対訳表でも直します。対訳表の左側には、画面に出す日本語と、1文字も違わない文を書きます。`<1>` は、数値や言葉が入る所を表します。
 
 直した後は、操作画面を、日本語と、`?lang=en` を付けた英語の両方で開いて、見た目を確かめてください。
 
@@ -175,7 +181,7 @@ DIAMOND = f'<path d="M 40 75 L 90 40 L 140 75 L 90 110 Z" {SECTION}/>'
 | :-- | :-- | :-- | :-- |
 | 断面、支え方、応力、疲労の式 | `sections.py` など（計算に使う） | `screen/formulas.py`（画面に出す） | `test_formulas.py` |
 | 支え方の式 | `supports.py` の、支え方の関数 | 同じファイルの `forces_along_beam`（曲げモーメント図に使う） | `test_beam.py` |
-| 疲労の式 | `fatigue.py` の、片振りと両振りの関数 | 同じファイルの `breaking_amplitude`（S-N曲線のグラフに使う） | `test_plots.py` |
+| 疲労の式 | `fatigue.py` の、片振りと両振りの関数 | 同じファイルの `breaking_amplitude`（S-N曲線のグラフに使う）と `breaking_count`（判定の文に使う） | `test_plots.py`、`test_advice.py` |
 | 材料の値 | `materials.py` | 解説の4.5節、6.1節、6.4節の表 | `test_materials.py` |
 | プログラムの一部 | 元のプログラム | プログラムの解説 | `test_docs.py` |
 | 使うライブラリ | `pyproject.toml`（配布するときに使う） | `requirements.txt` と、`tawami/__init__.py` の最初の印（Web ページに使う） | `test_package.py` |

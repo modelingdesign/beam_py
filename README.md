@@ -6,7 +6,7 @@
 
 **English**: tawami calculates the bending stress, deflection, safety factors, and fatigue of beams. The [calculator](https://modelingdesign.github.io/tawami/?lang=en) runs in your browser and has an English screen. The [guide](https://modelingdesign.github.io/tawami/docs/) is written in Japanese, but your browser can translate it (right-click the page, and choose "Translate to English" in Chrome or Edge).
 
-断面、支え方、応力、疲労の計算をする関数を選んで並べ、知りたい値を `unknown1` などと書いて指定すると、連立方程式を解いて答えを出します。寸法から安全率を求めることも、安全率から寸法を求めることもできます。
+断面、支え方、応力、疲労の計算をする関数を選んで並べ、知りたい値を `unknown1` などと書いて指定すると、連立方程式を解いて答えを出します。寸法から安全率を求めることも、安全率から寸法を求めることもできます。壊れるかどうかの判定と、どこをどちらへ変えれば強くなるかも、一緒に出します。
 
 特に、梁に見立てたボタンの強度設計を主眼に置いています。
 計算の考え方、設計例、プログラムの中身は、**[解説](https://modelingdesign.github.io/tawami/docs/)** で説明しています（同じものを、[GitHub でも読めます](https://github.com/modelingdesign/tawami/blob/main/docs/README.md)）。
@@ -21,14 +21,14 @@
 
 計算は、全部、開いた端末の中で行います。入れた数字が、外へ送られることはありません。
 
-材料は名前で、断面と支え方は絵で選びます。分かっている値には数字を入れ、知りたい値には「求める」のチェックを付けると、壊れるかどうか、2つの安全率、壊れないようにする直し方が出ます。値を変えると、結果もすぐに変わります。その下には、計算に使っている式と、グラフも出ます。
+材料は名前で、断面と支え方は絵で選びます。分かっている値には数字を入れ、知りたい値には「求める」のチェックを付けると、壊れるかどうか、2つの安全率、壊れないようにする直し方が出ます。どの値を、どちらへ変えれば強くなるかと、その理由も、1つの式で分かります。値を変えると、結果もすぐに変わります。その下には、計算に使っている式と、グラフも出ます。
 
 - **安全率を知りたいとき**：断面の寸法、長さ、たわみに数字を入れ、「押す力」と、2つの「安全率」にチェックを付けます（最初の状態）。力が決まっているときは、「押す力」の代わりに「たわみ」にチェックを付けます。
 - **断面の高さや、梁の長さを知りたいとき**：「断面の高さ」か「梁の長さ」にも、チェックを付けます。安全率の目標を満たす値が求まります。安全率のチェックを外すと、好きな安全率を決めて求めることもできます。
 
 結果の見方と、困ったときの直し方は、[操作画面の使い方](https://modelingdesign.github.io/tawami/docs/screen_guide.html) にあります。画面を使って寸法を決める手順は、設計例の [板バネ式ボタン](https://modelingdesign.github.io/tawami/docs/examples/button.html#2-操作画面で寸法を決める) と、[棚板](https://modelingdesign.github.io/tawami/docs/examples/shelf.html#2-操作画面で板厚を決める) で、順に説明しています。
 
-<img src="https://raw.githubusercontent.com/modelingdesign/tawami/main/docs/figures/app_screen.png" width="800" alt="tawami の操作画面。左に、材料、断面、支え方と力、一発破壊、疲労破壊の入力欄が並び、右に、「壊れます」という判定、2つの安全率、直し方が出ている。その下に、計算の式が、数字と答えを入れて並んでいる">
+<img src="https://raw.githubusercontent.com/modelingdesign/tawami/main/docs/figures/app_screen.png" width="800" alt="tawami の操作画面。左に、材料、断面、支え方と力、一発破壊、疲労破壊の入力欄が並び、右に、「壊れます」という判定、2つの安全率、直し方と、その理由の式が出ている。その下に、計算の式が、数字と答えを入れて並んでいる">
 
 ### 同じ画面を、自分の PC で開く
 
@@ -72,9 +72,27 @@ plot_goodman(result).show()                                # 結果をグラフ�
 F   0.5844  [N]                  押す力
 S    2.096  [-]  一発破壊に対する安全率
 S_f 0.8093  [-]  疲労破壊に対する安全率
+============================================================
+
+【判定】× 壊れます
+約17万回くり返すと、疲労で壊れる計算です。100万回まで、もちません。
+注意：たわみが、長さの1/10（1.5 [mm]）より大きいので、計算と実物の差が大きくなります。
+
+【直し方】どれか1つを変えて、安全率の目標（S は 2 以上、S_f は 1.5 以上）を満たす値
+      1割増やしたときの安全率   目標を満たす値              意味
+l                     +21 [%]   20.5 [mm] 以上          梁の長さ
+h                      -9 [%]  0.377 [mm] 以下        断面の高さ
+w                  変わらない                -          断面の幅
+delta                  -9 [%]   1.07 [mm] 以下  押した所のたわみ
+
+【強くする向き】たわみが決まっているときは、ゆるやかに曲がる、長くて薄い梁ほど、壊れにくくなります。
+安全率は、sigma_B * l^2 / (E * h * delta) に比例します。
+「/」の前の値は、増やすと強くなり、後ろの値は、増やすと弱くなります。
 ```
 
-`S_f` が1より小さいので、この寸法では、100万回押す前に疲労で壊れる計算になります。寸法の見直し方は、[ボタンの設計例](https://modelingdesign.github.io/tawami/docs/examples/button.html#2-操作画面で寸法を決める) にあります。
+`S_f` が1より小さいので、この寸法では、100万回押す前に疲労で壊れる計算になります。長さを20.5 [mm]以上にするか、高さを0.377 [mm]以下にすれば、目標を満たします。
+
+安全率の目標を満たす寸法を、直接求めることもできます。例えば、`rectangle(w=5, h=unknown4)` のように、`unknown` を1つ多く書くと、2つの安全率が両方とも目標以上になる、ぎりぎりの高さが求まります。目標を変えるときは、`solve_beam` の最後に `target_S=3, target_S_f=1.5` のように書きます。寸法の決め方は、[ボタンの設計例](https://modelingdesign.github.io/tawami/docs/examples/button.html#2-操作画面で寸法を決める) にあります。
 
 ## グラフ
 
@@ -131,15 +149,17 @@ tawami/                 リポジトリ
 │  ├─ supports.py       梁の支え方
 │  ├─ strength.py       応力（一発破壊）
 │  ├─ fatigue.py        疲労破壊（片振りと両振り）
-│  ├─ solver.py         連立方程式を解く
+│  ├─ solver.py         連立方程式を解いて、結果を表にする
+│  ├─ advice.py         判定（壊れるかどうか）、注意、直し方、強くする向き
+│  ├─ trouble.py        計算できないときの、理由と、計算できる組み合わせ
+│  ├─ report.py         計算して、答え、判定、直し方を表示する（solve_beam）
+│  ├─ texts.py          数値を、読みやすい文字に直す
 │  ├─ plots.py          グラフ
 │  ├─ materials.py      材料の代表値
 │  └─ screen/           操作画面のファイル
 │     ├─ __init__.py    このフォルダの説明
 │     ├─ app.py         画面の並べ方（この画面を開く）
 │     ├─ formulas.py    画面に出す数式と、その説明
-│     ├─ advice.py      答えの求め方、判定（壊れるかどうか）、直し方
-│     ├─ trouble.py     計算できないときの、理由と、計算できる組み合わせ
 │     ├─ english.py     画面に出す文の、日本語と英語の対訳表
 │     ├─ pictures.py    断面と支え方を選ぶボタンの絵
 │     ├─ app.css        画面の見た目（文字の大きさ、色、並べ方）
@@ -180,5 +200,7 @@ solve_beam(
 )
 # h = 0.3777 [mm], F = 0.09177 [N], S = 3.886
 ```
+
+`solve_beam` also prints whether the beam will break, how to fix it, and which direction makes it stronger. This printed text is in Japanese; the calculator screen shows the same information in English.
 
 There are 13 section shapes, 3 kinds of supports with point or distributed loads, and one-way or two-way fatigue loading. Install it with `pip install tawami` (Python 3.11 or later). Then type `tawami` to open the calculator in your browser, and choose "English" at the top. The results are estimates: always confirm them with a prototype.

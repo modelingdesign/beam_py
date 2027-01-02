@@ -4,9 +4,10 @@
 """
 import marimo                                               # 画面を作るライブラリ
 import pytest                                               # テスト用のライブラリ
-import tawami                                               # 断面、支え方、疲労の関数
+import tawami                                               # 断面、支え方、応力、疲労の関数
+from tawami import unknown1, unknown2, unknown3             # 知りたい値に書く変数
 from tawami.materials import MATERIALS                      # 材料の代表値
-from tawami.screen import advice, app                       # 答えの求め方と、調べる画面（app はファイル、app.app は、その中の画面を指す）
+from tawami.screen import app                               # 調べる画面（app はファイル、app.app は、その中の画面を指す）
 
 
 def test_first_screen():
@@ -21,21 +22,22 @@ def test_all_choices():
     """画面で選べる、断面と支え方のどれを選んでも、最初に入っている値で、力もたわみも求められるか"""
     material = MATERIALS["ABS樹脂"]
     for section, sizes in app.SECTIONS.values():
-        advice.check_sizes(section, sizes)                  # 穴や板の厚みが大きすぎれば、ここで止まって失敗になる
         for support in app.SUPPORTS.values():
-            design = {
-                "section": section, "size_names": list(sizes), **sizes, "support": support, **app.LOADS,                    # 「**」：辞書の中身を、ここに足す
-                "E": material["E"], "sigma_B": material["sigma_B"], "fatigue": tawami.fatigue_one_way, "a": 1.9, "b": 0.15,
-            }
             for unknown_name in ["F", "delta"]:
-                solved_design, table = advice.solve_design(design, [unknown_name, "S", "S_f"], target_S=2, target_S_f=1.5)
+                loads = {"l": app.LOADS["l"], "delta": app.LOADS["delta"], "F": app.LOADS["F"], unknown_name: unknown1}    # 力かたわみの、どちらかを求める
+                table, answer_names = tawami.calculate_beam(                                         # 穴や板の厚みが大きすぎれば、ここで止まって失敗になる
+                    section(**sizes),                       # 「**」：辞書の中身を、w=3.4, h=0.9 の形に直して渡す
+                    support(E=material["E"], **loads),
+                    tawami.bending_stress(sigma_B=material["sigma_B"], S=unknown2),
+                    tawami.fatigue_one_way(a=1.9, b=0.15, N=1e6, S_f=unknown3),
+                )
                 assert table.loc["S", "値"] > 0
 
 
 def test_checked_names():
     """「求める」にチェックが付いた値だけを、決まった順番で返すか。選んでいない断面の寸法は、含めないか"""
     rectangle_button, circle_button = list(app.SECTIONS)[0], list(app.SECTIONS)[2]
-    checks = {variable_name: marimo.ui.checkbox(value=(variable_name in ["h", "F"])) for variable_name in advice.UNKNOWN_ORDER}
+    checks = {variable_name: marimo.ui.checkbox(value=(variable_name in ["h", "F"])) for variable_name in app.UNKNOWN_ORDER}
     assert app.checked_names(checks, rectangle_button) == ["F", "h"]
     assert app.checked_names(checks, circle_button) == ["F"]                                         # 円形には、高さ h が無い
 

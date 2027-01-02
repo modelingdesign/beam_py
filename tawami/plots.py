@@ -10,6 +10,7 @@ from tawami.fatigue import breaking_amplitude     # S-N曲線の線を引くた�
 from tawami.supports import forces_along_beam     # 梁の位置ごとの力の計算
 from tawami.supports import fixed_free, supported_supported                                              # 支え方の関数（1か所を押す）
 from tawami.supports import fixed_free_distributed, supported_supported_distributed, fixed_fixed_distributed    # 支え方の関数（全体に力をかける）
+from tawami.texts import count_text                # 回数を、読みやすい文字にする関数
 
 # グラフの色（解説の図と同じ色にしている）
 BLUE = "#1f5fa8"
@@ -17,15 +18,6 @@ LIGHT_BLUE = "#e8eef6"
 ORANGE = "#c4510a"
 GRAY = "#6b6b6b"
 LIGHT_GRAY = "#d9d9d9"
-
-
-def count_text(count):
-    """回数を、読みやすい文字にする（例：1000000 → 100万回）"""
-    if count >= 1e8:
-        return f"{round(count/1e8, 1):,g}億回"      # 「,」：3桁ごとに区切る。「g」：小数点の後ろの、要らない 0 を出さない
-    if count >= 1e4:
-        return f"{round(count/1e4, 1):,g}万回"
-    return f"{count:,.0f}回"                        # 「.0f」：小数点より下を出さない
 
 
 def load_name(table):

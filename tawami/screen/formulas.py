@@ -10,7 +10,8 @@ r"""操作画面に出す数式と、その説明
 """
 import tawami                                 # 断面、支え方、疲労の関数
 from tawami.variables import VARIABLE_INFO    # 変数の単位と意味
-from tawami.screen.advice import UNKNOWN_ORDER    # 「求める」を選べる変数
+from tawami.advice import ADJUSTED_ORDER      # 「求める」を選べる変数（安全率を除く）
+from tawami.texts import number_text, unit_text    # 数値と単位を、読みやすい文字にする関数
 
 # 2つの断面で、同じになる式：縦の板が、横のどこに付いていても、式は変わらない
 ONE_WALL_FORMULAS = [                          # T字形と逆L字形：平らな板の下に、縦の板が1枚
@@ -140,30 +141,10 @@ SUPPORT_NOTES = {
     tawami.fixed_fixed_distributed: DISTRIBUTED_NOTE,
 }
 
-# 直し方の理由：1 から 3 の式をまとめた、曲げ応力の式（{求める変数: 説明}）
-REASONS = {
-    "F": r"""**まとめると**：たわみが決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{C E e \delta}{l^2}$ になります（$C$：支え方で決まる数、$e$：中立軸から遠い方の端までの距離）。
-        長さの2乗で割るので、**長くする**のが、一番応力を下げやすい方法です。厚くすると、逆に応力が大きくなります。幅は、変えても応力はほとんど変わらず、力だけが変わります。""",
-    "delta": r"""**まとめると**：力が決まっているとき、1 から 3 の式をまとめると、曲げ応力は $\sigma = \dfrac{F l}{C Z}$ になります（$C$：支え方で決まる数）。
-        断面係数 $Z$ は、厚くすると大きく増えるので、**厚くする**のが、一番応力を下げやすい方法です。短くしても、応力は下がります。""",
-}
-
 
 def symbol_text(variable_name):
     """プログラムの変数名を、数式の記号に直す（例：sigma_B は、σ の右下に小さい B が付いた記号になる）"""
     return variable_name.replace("_in", "_{in}").replace("_narrow", "_{narrow}").replace("delta", r"\delta").replace("sigma", r"\sigma")
-
-
-def unit_text(variable_name):
-    """単位を、画面で読みやすい文字に直す（例：[mm^4] → [mm⁴]。単位の無い安全率などは、何も書かない）"""
-    unit = VARIABLE_INFO[variable_name][0]
-    return unit.replace("^2", "²").replace("^3", "³").replace("^4", "⁴").replace("*", "·").replace("[-]", "")
-
-
-def number_text(number):
-    """有効数字4桁の文字にする（1830000 が 1.83e+06 とならないように、桁を省かずに書く）"""
-    rounded_number = float(f"{number:.4g}")
-    return f"{rounded_number:.10g}"
 
 
 def paint_unknown(text, variable_name, unknown_names):
@@ -209,7 +190,7 @@ def target_text(variable_name, table, target):
 
 def explain_equations(equation_names, unknown_names):
     """式が何本で、分からない値が何個かを、文にして返す（equation_names：画面に出す数式の、求める変数のリスト）"""
-    middle_names = [variable_name for variable_name in equation_names if variable_name not in UNKNOWN_ORDER]    # 計算の途中で出てくる値（例：I、Z、M）
+    middle_names = [variable_name for variable_name in equation_names if variable_name not in [*ADJUSTED_ORDER, "S", "S_f"]]    # 計算の途中で出てくる値（例：I、Z、M）
     unknown_symbols = "、".join(f"${paint_unknown(symbol_text(variable_name), variable_name, unknown_names)}$" for variable_name in unknown_names)
     middle_symbols = "、".join(f"${symbol_text(variable_name)}$" for variable_name in middle_names)
     equation_count, unknown_count = len(equation_names), len(unknown_names) + len(middle_names)
@@ -219,3 +200,25 @@ def explain_equations(equation_names, unknown_names):
     if unknown_count == equation_count + 1:
         return f"{explanation}式より1個多いので、「2つの安全率のうち、厳しい方を、ちょうど目標にする」という条件も使っています。"
     return f"{explanation}式と同じ数ではないので、答えが決まりません。"
+
+
+def powers_to_symbols(variable_powers):
+    """[["sigma_B", 1], ["l", 2]] を、数式の記号の並び（σ_B l²）にする"""
+    return " ".join(symbol_text(variable_name) if power == 1 else f"{symbol_text(variable_name)}^{power}" for variable_name, power in variable_powers)    # join：間に空白をはさんで、1つの文字につなぐ
+
+
+def proportion_text(proportion):
+    """安全率が何に比例するかの数式を返す（proportion：advice.find_proportion が返した、分数の上と下。上は緑、下は赤にする。\\propto：比例を表す記号 ∝）"""
+    above, below = proportion
+    return rf"$S, S_f \propto \dfrac{{\textcolor{{#1b6b30}}{{{powers_to_symbols(above)}}}}}{{\textcolor{{#b3261e}}{{{powers_to_symbols(below)}}}}}$"    # f 文字列の中の {{ と }} は、ふつうの { と } になる
+
+
+def explain_proportion(proportion):
+    """比例の式の読み方を、文にして返す"""
+    above, below = proportion
+    explanation = '1 から 4 の式をまとめると、2つの安全率は、この分数に比例します。<span class="stronger">上の値</span>は、増やすと強くなり、<span class="weaker">下の値</span>は、増やすと弱くなります。'
+    if ["Z", 1] in above:                                                              # 断面の寸法の代わりに、途中の値で書いたとき
+        explanation += "<br>$Z$ は断面係数で、断面が厚いほど大きくなります。"
+    if ["e", 1] in below:
+        explanation += "<br>$e$ は、中立軸から遠い方の端までの距離で、断面が薄いほど小さくなります。"
+    return explanation
